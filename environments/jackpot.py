@@ -1,10 +1,6 @@
 import os
 import sys
-import copy
-import random
 import util
-import numpy as np
-import sympy
 import gymnasium as gym
 
 from gymnasium import spaces
@@ -67,6 +63,14 @@ class MultiplesJackpot(gym.Env):
         if self.switch:
             self.R = self.np_random.choice([-1,1])
         self.t = 0
+
+        return 0, None
+
+    def action_text(self, action):
+        return action_text[action]
+    
+    def obs_text(self, observation):
+        return f"{observation}"
 
     def render(self):
         pass

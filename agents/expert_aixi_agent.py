@@ -10,76 +10,102 @@ from util import exp_normalize
 from agents.agent import Agent
 
 
+
 class HedgeAIXI(Agent):
     """
-    CHECK: that the theory for GrowingHedge covers this case. It should easily.
+    Class that implements the Specialist Aggregation algorithm over Phi-AIXI models
     """
     def __init__(self, cfg) -> None:
         super().__init__(cfg)
 
-        # Specialist Params
+        # SpecialistHedge Params
         self.model_generator    = cfg.model_generator
         self.n_models           = cfg.get('n_models', 10)
         self.eta                = cfg.get('eta', 1)
         self.update_t           = cfg.get('update_t', 1000)
-        self.LL_t               = 0.0
+        self.LL_t               = 0.0 # log learner loss
 
         # Setup
-        self.models             = self.model_generator.initialise() # DICT
-        self.i_t                = 0
+        self.models             = self.model_generator.initialise(self.n_models) #dict type
         self.M                  = len(self.models)
         self.log_weights        = np.zeros(self.M)
+        self.p_t                = np.zeros(self.M)
 
-    def encode_reward(self, reward):
+        self.obs                = None
+        self.reward             = None
+
+    def get_state(self, action, obs, reward, info_ = None):
+        states = [m.get_state(action, obs, reward, info_) for m in self.models]
+        self.obs = obs
+        self.reward = reward
+        return states
+
+
+    def model_update(self, action, state, reward):
+
+        # Predictions
+        p       = np.array([m.predict(action, state, reward) for m in self.models])
+        bayes_p = exp_normalize(self.log_weights).dot(p)
+
+        # Compute losses
+        l_t = self.compute_loss(p)
+        L_t = self.compute_loss(bayes_p)
+
+        # Update weights
+        self.log_weights = self.log_weights + (-self.eta * l_t)
+        self.LL_t = self.LL_t + L_t
+
+        # Activate/De-activate experts
+        if (self.age % self.update_t) == 0:
+            k = np.argmin(self.log_weights)
+            self.models[k].free_memory()
+            self.models[k] = self.model_generator.generate_model()
+            s = self.models[k].get_state(None, self.obs, self.reward)
+            state[k] = s
+            self.log_weights[k] = - self.eta * self.LL_t
+
+        # Update models.
+        for i in range(self.M):
+            self.models[i].model_update(action, state[i], reward)
+
+        self.total_reward += reward
+        self.age += 1
+
+        return state
+        
+    def policy(self, state):
+        if self.rng.random() < self.explore_rate:
+            action = self.random_action()
+            self.explored = True
+        else:
+            # Perform MCTS
+            for i in range(self.M):
+                m = self.models[i]
+                m.search(state[i], self.n_threads, 0)
+
+            # Get Q(s, .) for each model
+            Q = np.array([self.models[i].getQ(state[i]) for i in range(self.M)])
+            assert(Q.shape == (self.M, self.num_actions))
+            
+            # Formulate mixture Q function and pick best.
+            bayes_Q = exp_normalize(self.log_weights).dot(Q)
+            action = np.argmax(bayes_Q)
+
+        return action
+
+    def predict(self, action, state, reward):
+        p = np.array([m.predict(action, state, reward) for m in self.models])
+        return exp_normalize(self.log_weights).dot(p)
+
+    def compute_loss(self, aP):
         pass
 
-    def update_percept(self, obs, reward, info_ = None):
-        self.observation = obs
-        self.reward = reward
-        for m in self.models:
-            m.update_percept(obs, reward, info_)
 
-    def update_action(self, a_enum):
-        self.action = a_enum
-        for m in self.models:
-            m.update_action(a_enum)
-
-    def model_update(self):
-        # Update underlying experts
-        for m in self.models:
-            m.model_update()
-
-        # Compute losses and update weights.
-        loss = self.compute_loss()
-        self.log_weights = self.log_weights + (-self.eta * loss)
-
-        # Update overall loss with loss incurred from expert i
-        self.LL_t += loss[self.x_t]
-        # ? Or try updating with expected loss. Perhaps more stable?
-
-        # Introduce new expert.
-        if (self.age % self.update_t) == 0:
-            new_model = self.model_generator.generate_model()
-
-            # Worst performing model becomes 'inactive' and is replaced by new model.
-            k = np.argmin(self.weights) 
-            self.models[k].free_memory()
-            self.models[k] = new_model
-            self.log_weights[k] = -self.eta * self.LL_t
-
-    def compute_loss(self):
-        p = [m.percept_probability() for m in self.models]
-        return -np.log(p)
-
-    def policy(self):
-        # Sample expert.
-        self.i_t = self.rng.choice(range(self.M), p=exp_normalize(self.log_weights))
-
-        # Perform MCTS using given model
-        return self.models[self.i_t].policy()
 
 
 # TODO: MarkovHedgePhiAIXI for non-stationary environments.
 
+class MarkovHedgeAIXI(Agent):
+    pass
 
 

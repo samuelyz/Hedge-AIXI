@@ -1466,7 +1466,6 @@ static const char __pyx_k_pyx_vtable[] = "__pyx_vtable__";
 static const char __pyx_k_reward_len[] = "reward_len";
 static const char __pyx_k_num_actions[] = "num_actions";
 static const char __pyx_k_MC_AIXI_PCTW[] = "MC_AIXI_PCTW";
-static const char __pyx_k_load_Cy_AIXI[] = "load_Cy_AIXI";
 static const char __pyx_k_use_discount[] = "use_discount";
 static const char __pyx_k_explore_const[] = "explore_const";
 static const char __pyx_k_reduce_cython[] = "__reduce_cython__";
@@ -1492,7 +1491,6 @@ static PyObject *__pyx_n_s_f;
 static PyObject *__pyx_n_s_fname;
 static PyObject *__pyx_n_s_getstate;
 static PyObject *__pyx_n_s_horizon;
-static PyObject *__pyx_n_s_load_Cy_AIXI;
 static PyObject *__pyx_n_s_main;
 static PyObject *__pyx_n_s_maxReward;
 static PyObject *__pyx_n_s_n;
@@ -1535,7 +1533,7 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_14Cy_MC_AIXI_CTW_30averageQ(struct __
 static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_14Cy_MC_AIXI_CTW_32__reduce_cython__(CYTHON_UNUSED struct __pyx_obj_14MC_AIXI_CTW_Cy_Cy_MC_AIXI_CTW *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_14Cy_MC_AIXI_CTW_34__setstate_cython__(CYTHON_UNUSED struct __pyx_obj_14MC_AIXI_CTW_Cy_Cy_MC_AIXI_CTW *__pyx_v_self, CYTHON_UNUSED PyObject *__pyx_v___pyx_state); /* proto */
 static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_MC_AIXI_PCTW(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_rewards, PyObject *__pyx_v_n, PyObject *__pyx_v_horizon, PyObject *__pyx_v_discount_factor, PyObject *__pyx_v_use_discount, PyObject *__pyx_v_explore_const, PyObject *__pyx_v_state_len, PyObject *__pyx_v_action_len, PyObject *__pyx_v_reward_len, PyObject *__pyx_v_maxReward, PyObject *__pyx_v_num_actions, PyObject *__pyx_v_sims); /* proto */
-static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_sims, PyObject *__pyx_v_n, PyObject *__pyx_v_fname); /* proto */
+static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2MC_AIXI_PCTW(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_sims, PyObject *__pyx_v_n, PyObject *__pyx_v_fname); /* proto */
 static PyObject *__pyx_tp_new_14MC_AIXI_CTW_Cy_Cy_MC_AIXI_CTW(PyTypeObject *t, PyObject *a, PyObject *k); /*proto*/
 static PyObject *__pyx_tuple_;
 static PyObject *__pyx_tuple__2;
@@ -3903,7 +3901,7 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_MC_AIXI_PCTW(CYTHON_UNUSED PyObject *
  * 
  *     return CyAIXI             # <<<<<<<<<<<<<<
  * 
- * def load_Cy_AIXI(sims, n, fname):
+ * def MC_AIXI_PCTW(sims, n, fname):
  */
   __Pyx_XDECREF(__pyx_r);
   __Pyx_INCREF(__pyx_v_CyAIXI);
@@ -3933,15 +3931,15 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_MC_AIXI_PCTW(CYTHON_UNUSED PyObject *
 /* "MC_AIXI_CTW_Cy.pyx":186
  *     return CyAIXI
  * 
- * def load_Cy_AIXI(sims, n, fname):             # <<<<<<<<<<<<<<
+ * def MC_AIXI_PCTW(sims, n, fname):             # <<<<<<<<<<<<<<
  *     f_ = fname.encode('utf-8')
  *     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3load_Cy_AIXI(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static PyMethodDef __pyx_mdef_14MC_AIXI_CTW_Cy_3load_Cy_AIXI = {"load_Cy_AIXI", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14MC_AIXI_CTW_Cy_3load_Cy_AIXI, METH_VARARGS|METH_KEYWORDS, 0};
-static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3load_Cy_AIXI(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3MC_AIXI_PCTW(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static PyMethodDef __pyx_mdef_14MC_AIXI_CTW_Cy_3MC_AIXI_PCTW = {"MC_AIXI_PCTW", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14MC_AIXI_CTW_Cy_3MC_AIXI_PCTW, METH_VARARGS|METH_KEYWORDS, 0};
+static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3MC_AIXI_PCTW(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_sims = 0;
   PyObject *__pyx_v_n = 0;
   PyObject *__pyx_v_fname = 0;
@@ -3950,7 +3948,7 @@ static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3load_Cy_AIXI(PyObject *__pyx_self, P
   int __pyx_clineno = 0;
   PyObject *__pyx_r = 0;
   __Pyx_RefNannyDeclarations
-  __Pyx_RefNannySetupContext("load_Cy_AIXI (wrapper)", 0);
+  __Pyx_RefNannySetupContext("MC_AIXI_PCTW (wrapper)", 0);
   {
     static PyObject **__pyx_pyargnames[] = {&__pyx_n_s_sims,&__pyx_n_s_n,&__pyx_n_s_fname,0};
     PyObject* values[3] = {0,0,0};
@@ -3976,17 +3974,17 @@ static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3load_Cy_AIXI(PyObject *__pyx_self, P
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_n)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("load_Cy_AIXI", 1, 3, 3, 1); __PYX_ERR(1, 186, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("MC_AIXI_PCTW", 1, 3, 3, 1); __PYX_ERR(1, 186, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_fname)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("load_Cy_AIXI", 1, 3, 3, 2); __PYX_ERR(1, 186, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("MC_AIXI_PCTW", 1, 3, 3, 2); __PYX_ERR(1, 186, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "load_Cy_AIXI") < 0)) __PYX_ERR(1, 186, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "MC_AIXI_PCTW") < 0)) __PYX_ERR(1, 186, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 3) {
       goto __pyx_L5_argtuple_error;
@@ -4001,20 +3999,20 @@ static PyObject *__pyx_pw_14MC_AIXI_CTW_Cy_3load_Cy_AIXI(PyObject *__pyx_self, P
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("load_Cy_AIXI", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(1, 186, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("MC_AIXI_PCTW", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(1, 186, __pyx_L3_error)
   __pyx_L3_error:;
-  __Pyx_AddTraceback("MC_AIXI_CTW_Cy.load_Cy_AIXI", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_AddTraceback("MC_AIXI_CTW_Cy.MC_AIXI_PCTW", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(__pyx_self, __pyx_v_sims, __pyx_v_n, __pyx_v_fname);
+  __pyx_r = __pyx_pf_14MC_AIXI_CTW_Cy_2MC_AIXI_PCTW(__pyx_self, __pyx_v_sims, __pyx_v_n, __pyx_v_fname);
 
   /* function exit code */
   __Pyx_RefNannyFinishContext();
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_sims, PyObject *__pyx_v_n, PyObject *__pyx_v_fname) {
+static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2MC_AIXI_PCTW(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_sims, PyObject *__pyx_v_n, PyObject *__pyx_v_fname) {
   PyObject *__pyx_v_f_ = NULL;
   PyObject *__pyx_v_CyAIXI = NULL;
   PyObject *__pyx_r = NULL;
@@ -4028,11 +4026,11 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(CYTHON_UNUSED PyObject 
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
-  __Pyx_RefNannySetupContext("load_Cy_AIXI", 0);
+  __Pyx_RefNannySetupContext("MC_AIXI_PCTW", 0);
 
   /* "MC_AIXI_CTW_Cy.pyx":187
  * 
- * def load_Cy_AIXI(sims, n, fname):
+ * def MC_AIXI_PCTW(sims, n, fname):
  *     f_ = fname.encode('utf-8')             # <<<<<<<<<<<<<<
  *     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
  *     return CyAIXI
@@ -4058,7 +4056,7 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(CYTHON_UNUSED PyObject 
   __pyx_t_1 = 0;
 
   /* "MC_AIXI_CTW_Cy.pyx":188
- * def load_Cy_AIXI(sims, n, fname):
+ * def MC_AIXI_PCTW(sims, n, fname):
  *     f_ = fname.encode('utf-8')
  *     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)             # <<<<<<<<<<<<<<
  *     return CyAIXI
@@ -4084,7 +4082,7 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(CYTHON_UNUSED PyObject 
   /* "MC_AIXI_CTW_Cy.pyx":186
  *     return CyAIXI
  * 
- * def load_Cy_AIXI(sims, n, fname):             # <<<<<<<<<<<<<<
+ * def MC_AIXI_PCTW(sims, n, fname):             # <<<<<<<<<<<<<<
  *     f_ = fname.encode('utf-8')
  *     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
  */
@@ -4094,7 +4092,7 @@ static PyObject *__pyx_pf_14MC_AIXI_CTW_Cy_2load_Cy_AIXI(CYTHON_UNUSED PyObject 
   __Pyx_XDECREF(__pyx_t_1);
   __Pyx_XDECREF(__pyx_t_2);
   __Pyx_XDECREF(__pyx_t_3);
-  __Pyx_AddTraceback("MC_AIXI_CTW_Cy.load_Cy_AIXI", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_AddTraceback("MC_AIXI_CTW_Cy.MC_AIXI_PCTW", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __pyx_r = NULL;
   __pyx_L0:;
   __Pyx_XDECREF(__pyx_v_f_);
@@ -4732,7 +4730,6 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_fname, __pyx_k_fname, sizeof(__pyx_k_fname), 0, 0, 1, 1},
   {&__pyx_n_s_getstate, __pyx_k_getstate, sizeof(__pyx_k_getstate), 0, 0, 1, 1},
   {&__pyx_n_s_horizon, __pyx_k_horizon, sizeof(__pyx_k_horizon), 0, 0, 1, 1},
-  {&__pyx_n_s_load_Cy_AIXI, __pyx_k_load_Cy_AIXI, sizeof(__pyx_k_load_Cy_AIXI), 0, 0, 1, 1},
   {&__pyx_n_s_main, __pyx_k_main, sizeof(__pyx_k_main), 0, 0, 1, 1},
   {&__pyx_n_s_maxReward, __pyx_k_maxReward, sizeof(__pyx_k_maxReward), 0, 0, 1, 1},
   {&__pyx_n_s_n, __pyx_k_n, sizeof(__pyx_k_n), 0, 0, 1, 1},
@@ -4804,14 +4801,14 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   /* "MC_AIXI_CTW_Cy.pyx":186
  *     return CyAIXI
  * 
- * def load_Cy_AIXI(sims, n, fname):             # <<<<<<<<<<<<<<
+ * def MC_AIXI_PCTW(sims, n, fname):             # <<<<<<<<<<<<<<
  *     f_ = fname.encode('utf-8')
  *     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
  */
   __pyx_tuple__5 = PyTuple_Pack(5, __pyx_n_s_sims, __pyx_n_s_n, __pyx_n_s_fname, __pyx_n_s_f, __pyx_n_s_CyAIXI); if (unlikely(!__pyx_tuple__5)) __PYX_ERR(1, 186, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__5);
   __Pyx_GIVEREF(__pyx_tuple__5);
-  __pyx_codeobj__6 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__5, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_cy_aixi_MC_AIXI_CTW_Cy_pyx, __pyx_n_s_load_Cy_AIXI, 186, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__6)) __PYX_ERR(1, 186, __pyx_L1_error)
+  __pyx_codeobj__6 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__5, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_cy_aixi_MC_AIXI_CTW_Cy_pyx, __pyx_n_s_MC_AIXI_PCTW, 186, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__6)) __PYX_ERR(1, 186, __pyx_L1_error)
   __Pyx_RefNannyFinishContext();
   return 0;
   __pyx_L1_error:;
@@ -5140,13 +5137,13 @@ if (!__Pyx_RefNanny) {
   /* "MC_AIXI_CTW_Cy.pyx":186
  *     return CyAIXI
  * 
- * def load_Cy_AIXI(sims, n, fname):             # <<<<<<<<<<<<<<
+ * def MC_AIXI_PCTW(sims, n, fname):             # <<<<<<<<<<<<<<
  *     f_ = fname.encode('utf-8')
  *     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
  */
-  __pyx_t_1 = PyCFunction_NewEx(&__pyx_mdef_14MC_AIXI_CTW_Cy_3load_Cy_AIXI, NULL, __pyx_n_s_MC_AIXI_CTW_Cy); if (unlikely(!__pyx_t_1)) __PYX_ERR(1, 186, __pyx_L1_error)
+  __pyx_t_1 = PyCFunction_NewEx(&__pyx_mdef_14MC_AIXI_CTW_Cy_3MC_AIXI_PCTW, NULL, __pyx_n_s_MC_AIXI_CTW_Cy); if (unlikely(!__pyx_t_1)) __PYX_ERR(1, 186, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_load_Cy_AIXI, __pyx_t_1) < 0) __PYX_ERR(1, 186, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_MC_AIXI_PCTW, __pyx_t_1) < 0) __PYX_ERR(1, 186, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
   /* "MC_AIXI_CTW_Cy.pyx":1

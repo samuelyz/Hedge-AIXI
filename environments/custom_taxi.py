@@ -21,19 +21,30 @@ MAP = [
     "+---------+",
 ]
 
+action_text = {0:"South",
+                1:"North",
+                2:"East",
+                3:"West",
+                4:"PickupPassenger",
+                5:"DropOffPassenger"
+                }
+
+def process_map(map):
+    return np.array([list(x) for x in map], dtype="c")
+
 class CustomTaxi(gym.Env):
 
     def __init__(self, cfg) -> None:
         super().__init__()
 
-        self.reward_space       = cfg.reward_set
+        self.reward_set         = cfg.reward_set
         self.nrows              = cfg.nrows
         self.ncols              = cfg.ncols
         num_states              = cfg.nstates
         self.init_state_distrib = np.zeros(num_states)
         self.locs               = cfg.locs
         self.nlocs = nlocs      = len(self.locs)
-        self.map                = MAP
+        self.map                = process_map(cfg.map)
         self.num_actions        = 6
         self.action_space       = spaces.Discrete(self.num_actions)
         
@@ -73,9 +84,9 @@ class CustomTaxi(gym.Env):
                                 new_row = min(row + 1, max_row)
                             elif action == 1:
                                 new_row = max(row - 1, 0)
-                            if action == 2 and self.map[1+row, 2*col+2] == b":":
+                            if action == 2 and self.map[1+row][2*col+2] == b":":
                                 new_col = min(col + 1, max_col)
-                            elif action == 3 and self.map[1+row, 2*col] == b":":
+                            elif action == 3 and self.map[1+row][2*col] == b":":
                                 new_col = max(col - 1, 0)
                             elif action == 4:
                                 if pass_idx < nlocs and taxi_loc == self.locs[pass_idx]:
@@ -109,11 +120,39 @@ class CustomTaxi(gym.Env):
 
         return s, r, t, False, None
 
+    def decode(self, i):
+        return self.decoder[i]
+
     def reset(self):
         s0 = categorical_sample(self.init_state_distrib, self.np_random)
         self.obs = self.decode(s0)
-        self.reward = self.reward_space[1]
+        self.reward = self.reward_set[1]
         self.action = None
+        return self.obs, None
+
+    def action_text(self, action):
+        return action_text[action]
+
+    def obs_text(self, obs):
+        trow, tcol, pass_idx, dest_idx = obs
+
+        map = copy.deepcopy(self.map)
+        dest_x, dest_y = self.locs[dest_idx]
+        map[dest_x + 1][dest_y*2 + 1] = "D"
+        if pass_idx < self.nlocs:
+            pass_x, pass_y = self.locs[pass_idx]
+            map[pass_x + 1][pass_y*2 + 1] = "P"
+            map[trow+1][tcol*2 + 1] = "T"
+        else:
+            pass_x, pass_y = trow, tcol
+            map[pass_x+1][pass_y*2 + 1] = "C"
+
+        out_ = "\n"
+        for i in range(map.shape[0]):
+            out_ += "".join(z.decode('utf-8') for z in map[i]) + "\n"
+
+        return out_
+
 
     def render(self):
         pass

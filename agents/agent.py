@@ -5,23 +5,11 @@ sys.path.insert(0, PROJECT_ROOT)
 
 import numpy as np
 
-
-
-ACTION_UPDATE = 0
-PERCEPT_UPDATE = 1
-
-
 class Agent:
     
     def __init__(self, cfg) -> None:
-        self.rng = np.random.default_rng(cfg.seed)
-
+        self.rng            = np.random.default_rng(cfg.seed)
         self.num_actions    = cfg.num_actions
-
-        self.observation    = None
-        self.reward         = None
-        self.action         = None
-        self.state          = None
         self.total_reward   = 0
         self.age            = 0
         self.explored       = False
@@ -46,7 +34,7 @@ class Agent:
         a = self.rng.integers(0, self.num_actions)
         return a
 
-    def percept_probability(self, action, state, reward):
+    def predict(self, action, state, reward):
         pass
 
     def reset(self):

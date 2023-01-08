@@ -32,8 +32,9 @@ def train(agent, env, cfg, display_ = False, log_ = True):
             action = agent.policy(state)
             obs, reward, done, trunc, _ = env.step(action)
             next_state = agent.get_state(action, obs, reward, info_)
-            percept_prob = agent.percept_probability(action, next_state, reward)
-            agent.model_update(action, next_state, reward)
+
+            percept_prob = agent.predict(action, next_state, reward)
+            next_state = agent.model_update(action, next_state, reward)
 
             rewards.append(reward)
             actions.append(action)
@@ -66,8 +67,8 @@ def log_msg(episode, t, done, start_time, agent, env, prob, action, obs, reward)
               agent.info() + \
               f"Time            = {datetime.now() - start_time}\n" + \
               f"Percept prob    = {prob}\n" + \
-              f"a_t             = {action, env.action_text(action)}\n" + \
-              f"o_t+1           = {obs, env.obs_text(obs)}\n" + \
+              f"a_t             = {env.action_text(action)}\n" + \
+              f"o_t+1           = {env.obs_text(obs)}\n" + \
               f"r_t+1           = {reward}\n" + \
               f"Mean avg reward = {agent.mean_reward()}\n--\n" 
     return message

@@ -79,20 +79,23 @@ class PhiAIXI(PhiAgent):
             action = self.random_action()
             self.explored = True
         else:
-            action = self.model.search(self.state, self.n_threads, 0)
+            action = self.model.search(state, self.n_threads, 0)
             self.explored = False
 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
 
         return self.decode_action(action)
 
-    def percept_probability(self, action, state, reward):
+    def predict(self, action, state, reward):
         reward_symbols = self.encode_reward(reward)
         action_symbols = util.encode(action, self.action_len)
 
         # Set the context.
         self.model.updateContext(self.prev_state + action_symbols)
         return self.model.predict(state + reward_symbols)[0]
+
+    def getQ(self, state):
+        return self.model.allQ(state)
 
     def info(self):
         pass

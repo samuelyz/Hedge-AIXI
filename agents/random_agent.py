@@ -11,12 +11,13 @@ class RandomAgent(Agent):
 
     def model_update(self, action, state, reward):
         self.total_reward += reward
+        print(reward, self.total_reward)
         self.age += 1
 
     def policy(self, state):
         return self.random_action()
 
-    def percept_probability(self, action, state, reward):
+    def predict(self, action, state, reward):
         return 0.0
 
     def info(self):
