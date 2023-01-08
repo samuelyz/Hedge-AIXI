@@ -12,15 +12,13 @@ class Agent;
 class MC_AIXI_CTW
 {
     public:
-        MC_AIXI_CTW(fac_action_list_t actions,
-                    reward_list_t rewards,
+        MC_AIXI_CTW(std::vector<reward_t> rewards,
                     size_t n,
                     size_t horizon,
                     float discount_factor,
                     bool use_discount,
                     float explore_const,
-                    size_t num_factors,
-                    std::vector<size_t> state_len,
+                    size_t state_len,
                     size_t action_len,
                     size_t reward_len,
                     reward_t maxReward,
@@ -31,12 +29,12 @@ class MC_AIXI_CTW
 
         bool save(const std::string &fname);
 
-        fac_symbol_list_t getCurrentContext(void);
-        void updateActionSet(fac_action_list_t actions);
-        void update(const fac_symbol_list_t &symbols);
-        void updateContext(const fac_symbol_list_t &symbols);
-        void updateCurrentContext(const fac_symbol_list_t &symbols);
-        std::vector<double> predict(const fac_symbol_list_t &symbols, size_t unit = 0);
+        std::vector<symbol_t> getCurrentContext(void);
+        // void updateActionSet(fac_action_list_t actions);
+        void update(const std::vector<symbol_t> &symbols);
+        void updateContext(const std::vector<symbol_t> &symbols);
+        void updateCurrentContext(const std::vector<symbol_t> &symbols);
+        std::vector<double> predict(const std::vector<symbol_t> &symbols, size_t unit = 0);
         reward_t generateRewardSamples(int n);
         action_t search(hash_t hash_, size_t n_threads, int reset_);
         action_t selectBestAction(hash_t hash_);

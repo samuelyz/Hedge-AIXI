@@ -58,12 +58,12 @@ enum symbol_t
 // typedef unsigned short ushort;
 
 // a list of symbols
-typedef std::vector<symbol_t> symbol_list_t;
+// typedef std::vector<symbol_t> symbol_list_t;
 
-typedef std::vector<symbol_list_t> fac_symbol_list_t;
+// typedef std::vector<symbol_list_t> fac_symbol_list_t;
 
 // type of the search node key.
-typedef symbol_list_t hash_t;
+typedef std::vector<symbol_t> hash_t;
 
 typedef std::vector<double> prob_list_t;
 
@@ -73,7 +73,7 @@ typedef std::vector<symbol_t> context_t;
 // describe the reward accumulated by an agent
 typedef float reward_t;
 
-typedef std::vector<reward_t> reward_list_t;
+// typedef std::vector<reward_t> reward_list_t;
 
 // describe the age of an agent
 typedef uint64_t age_t;
@@ -81,21 +81,21 @@ typedef uint64_t age_t;
 // describes an agent action
 typedef unsigned int action_t;
 
-typedef std::vector<action_t> fac_action_t;
+// typedef std::vector<action_t> fac_action_t;
 
-typedef std::vector<fac_action_t> fac_action_list_t;
+// typedef std::vector<fac_action_t> fac_action_list_t;
 
 // random number generator to supply noise
 typedef boost::mt19937 randsrc_t;
 typedef boost::uniform_01<randsrc_t> randgen_t;
 
-static void printSymbolList(const symbol_list_t &symbols)
-{
-    for(size_t i = 0; i < symbols.size(); i++)
-    {
-        std::cout << symbols[i] <<  " ";
-    }
-}
+// static void printSymbolList(const std::vector<symbol_t> &symbols)
+// {
+//     for(size_t i = 0; i < symbols.size(); i++)
+//     {
+//         std::cout << symbols[i] <<  " ";
+//     }
+// }
 
 
 

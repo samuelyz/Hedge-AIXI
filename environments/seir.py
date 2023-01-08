@@ -36,7 +36,6 @@ class SEIR(gym.Env):
 
         # Config settings
         assert(cfg)
-        self.id                 = cfg.id
         self.num_actions        = cfg.n_actions
         assert(self.num_actions % 2 == 1), "number of actions must be odd (1 extra DoNothing action)."
         self.num_Q              = int((self.num_actions - 1) / 2)

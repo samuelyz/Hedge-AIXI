@@ -1,0 +1,91 @@
+import os
+import sys
+PROJECT_ROOT = os.path.realpath(os.path.join(os.pardir, os.pardir))
+sys.path.insert(0, PROJECT_ROOT)
+
+import numpy as np
+import util
+
+from agents.agent import PhiAgent
+from cy_aixi.MC_AIXI_CTW_Cy import *
+
+
+class PhiAIXI(PhiAgent):
+    """
+    Phi-AIXI agent.
+    """
+    def __init__(self, cfg) -> None:
+        super().__init__(cfg)
+
+        self.reward_symbols  = None
+        self.reward_len      = cfg.reward_bits
+        self.action_len      = int(np.ceil(np.log2(self.num_actions)))
+        self.state_len       = self.Abstraction.state_length()
+        self.reward_enum_map = {v:k for k,v in enumerate(cfg.rewards)}
+        self.max_reward      = cfg.max_reward
+        self.prev_state      = list(np.random.randint(2, size=(self.state_len)))
+
+        # MCTS Parameters
+        self.horizon         = cfg.horizon
+        self.discount        = cfg.discount
+        self.use_discount    = cfg.use_discount
+        self.explore_rate    = cfg.explore_rate
+        self.explore_bias    = cfg.explore_bias
+        self.mc_sims         = cfg.mc_sims
+        self.n_threads       = cfg.n_threads
+
+        # Model
+        self.model = init_Cy_AIXI([x for x in range(np.power(2, self.reward_len))],
+                                  cfg.n_threads,
+                                  self.horizon,
+                                  self.discount,
+                                  self.use_discount,
+                                  self.explore_bias,
+                                  self.state_len,
+                                  self.action_len,
+                                  self.reward_len,
+                                  cfg.max_reward,
+                                  self.num_actions,
+                                  self.mc_sims
+                                )
+
+    def encode_reward(self, reward):
+        r_encoding = self.reward_enum_map[reward]
+        return util.encode(r_encoding, self.reward_len)
+
+    def get_state(self, action, obs, reward, info_):
+        if action != None:
+            a = self.Abstraction.get_action(action)
+            self.Abstraction.update_action(a)
+
+        self.Abstraction.update_percept((obs, reward, info_))
+        self.Abstraction.generate_actions((obs, reward, info_))
+
+        return self.Abstraction.get_state()
+        
+    def model_update(self, action, state, reward):
+        reward_symbols = self.encode_reward(reward)
+        action_symbols = util.encode(action, self.action_len)
+
+        self.model.updateContext(self.prev_state + action_symbols)
+        self.model.update(state + reward_symbols)
+
+        self.prev_state    = state
+        self.total_reward += reward
+        self.age          += 1
+
+    def policy(self):
+        if self.rng.random() < self.explore_rate:
+            action = self.random_action()
+            self.explored = True
+        else:
+            action = self.model.search(self.state, self.n_threads, 0)
+            self.explored = False
+
+        self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
+
+        return self.decode_action(action)
+
+    def percept_probability(self):
+        percept = self.state + self.reward_symbols
+        return self.model.predict(percept)[0]

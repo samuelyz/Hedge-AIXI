@@ -12,15 +12,13 @@ cdef extern from "mc_aixi_ctw.hpp":
         Off, On
 
     cdef cppclass MC_AIXI_CTW:
-        MC_AIXI_CTW(vector[vector[uint32_t]] actions,
-                    vector[float] rewards,
+        MC_AIXI_CTW(vector[float] rewards,
                     size_t n,
                     size_t horizon,
                     float discount_factor,
                     bool use_discount,
                     float explore_const,
-                    size_t num_factors,
-                    vector[size_t] state_len,
+                    size_t state_len,
                     size_t action_len,
                     size_t reward_len,
                     double maxReward,
@@ -31,19 +29,17 @@ cdef extern from "mc_aixi_ctw.hpp":
 
         bool save(const string fname)
 
-        void updateActionSet(vector[vector[uint32_t]] actions)
+        vector[symbol_t] getCurrentContext()
 
-        void update(const vector[vector[symbol_t]] &symbols)
+        void update(const vector[symbol_t] &symbols)
 
-        void updateContext(const vector[vector[symbol_t]] &symbols)
+        void updateContext(const vector[symbol_t] &symbols)
 
-        void updateCurrentContext(const vector[vector[symbol_t]] &symbols)
+        void updateCurrentContext(const vector[symbol_t] &symbols)
 
-        vector[vector[symbol_t]] getCurrentContext()
+        vector[double] predict(const vector[symbol_t] &symbols)
 
         double generateRewardSamples(int n)
-
-        vector[double] predict(const vector[vector[symbol_t]] &symbols)
 
         unsigned int search(vector[symbol_t] &symbols, size_t n_threads, int reset_)
 

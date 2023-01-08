@@ -90,7 +90,7 @@ void SearchNode::update(reward_t reward){
 // TODO
 reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
 {
-    fac_symbol_list_t prev_context = agent.getCurrentContext();
+    hash_t prev_context = agent.getCurrentContext();
 
     if (dfr == agent.horizon())
     {
@@ -107,10 +107,10 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
 
     if (m_chance_node)
     {
-        fac_symbol_list_t percept;
-        symbol_list_t state;
+        std::vector<symbol_t> percept;
+        std::vector<symbol_t> state;
 
-        fac_symbol_list_t prev_context = agent.getCurrentContext();
+        hash_t prev_context = agent.getCurrentContext();
 
         agent.genPerceptAndUpdate(percept);
         reward = agent.decodeReward(percept);
@@ -148,34 +148,19 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
         else
         {
             unsigned int a = selectAction(agent, rng);
-            fac_symbol_list_t action_;
+            std::vector<symbol_t> action_;
 
-            symbol_list_t new_hash = m_hash;
-            symbol_list_t a_bits;
+            hash_t new_hash = m_hash;
+            std::vector<symbol_t> action_bits;
 
-            agent.enumToBits(int(a), agent.actionLength(), a_bits);
-            for(size_t j = 0; j < a_bits.size(); j++)
-            {
-                new_hash.push_back(a_bits[j]);
-            }
-
-            agent.enumToAction(a, action_);
-            fac_symbol_list_t context_;
-
-            for(size_t j = 0; j < agent.numFactors(); j++)
-            {
-                context_.push_back(m_hash);
-            }
-
+            agent.enumToBits(int(a), agent.actionLength(), action_bits);
+            new_hash.insert(new_hash.end(), action_bits.begin(), action_bits.end());
+            
             m_mutex.unlock();
-            for (size_t i = 0; i < context_.size(); i++)
-            {
-                context_[i].insert(context_[i].end(), action_[i].begin(), action_[i].end());
-            }
 
-            agent.updateContext(context_);
+            agent.updateContext(new_hash);
             SearchNode *n = findOrCreateNode(new_hash, true);
-            reward = n->sample(agent, rng, dfr);
+            reward = n->sample(agent, rng, dfr); // ? += here?
             agent.clearContext();
         }
     }
@@ -198,10 +183,10 @@ double SearchNode::bestQ(Agent &agent, randgen_t &rng) const
 
     for (action_t a = 0; a < agent.numActions(); a++)
     {
-        symbol_list_t a_bits;
+        std::vector<symbol_t> a_bits;
         agent.enumToBits(int(a), agent.actionLength(), a_bits);
 
-        symbol_list_t context_ = m_hash;
+        std::vector<symbol_t> context_ = m_hash;
         for(auto x : a_bits)
         {
             context_.push_back(x);
@@ -233,15 +218,11 @@ action_t SearchNode::selectAction(Agent &agent, randgen_t &rng) const
     for (action_t a=0; a < agent.numActions(); a++)
     {
         // ! Check
-        symbol_list_t a_bits;
+        std::vector<symbol_t> a_bits;
         agent.enumToBits(int(a), agent.actionLength(), a_bits);
 
-        symbol_list_t context_ = m_hash;
-        for(auto x : a_bits)
-        {
-            context_.push_back(x);
-        }
-
+        std::vector<symbol_t> context_ = m_hash;
+        context_.insert(context_.end(), a_bits.begin(), a_bits.end());
         
         SearchNode *n = findNode(context_);
         assert(n == NULL || n->m_chance_node);
@@ -331,55 +312,35 @@ static reward_t playout(hash_t &hash, Agent &agent, randgen_t &rng, unsigned int
     ModelUndo *mu = new ModelUndo(agent);
     reward_t rval = 0.0;
     // Store percepts that need to be reverted
-    std::vector<fac_symbol_list_t> percepts;
+    std::vector<std::vector<symbol_t>> percepts;
 
-    fac_symbol_list_t context_;
-
-    // Push state to context for each factor.
-    for(size_t j = 0; j < agent.numFactors(); j++)
-    {
-        context_.push_back(hash);
-    }
-
-    // double discount_ = std::pow(agent.discountFactor(), int(1/(1-agent.discountFactor())) - playout_len);
-
+    // Starting state.
+    std::vector<symbol_t> state = hash;
     for (unsigned int i = 0; i < playout_len; i++)
     {
-        symbol_list_t state;
-        fac_symbol_list_t percept;
-        fac_symbol_list_t action_;
+        std::vector<symbol_t> percept;
+        std::vector<symbol_t> action_;
 
         action_t a = agent.selectRandomAction(rng);
-        agent.enumToAction(a, action_);
+        agent.enumToBits(a, agent.actionLength(), action_);
 
-        // Insert action to each context and update
-        for(size_t j = 0; j < context_.size(); j++)
-        {
-            context_[j].insert(context_[j].end(), action_[j].begin(), action_[j].end());
-        }
-        agent.updateContext(context_);
+        // Construct [s,a] context and insert
+        state.insert(state.end(), action_.begin(), action_.end());
+        agent.updateContext(state);
 
         // Clear context
-        fac_symbol_list_t().swap(context_);
+        std::vector<symbol_t>().swap(state);
         
         // Generate new percept
         agent.genPerceptAndUpdate(percept);
 
         // Get state and push to context for each node.
         agent.decodeState(percept, state);
-        for(size_t j = 0; j < agent.numFactors(); j++)
-        {
-            context_.push_back(state);
-        }
 
         // Decode and record generated reward.
         reward_t r = agent.decodeReward(percept);
         rval += r;
-        // rval += discount_ * r;
         percepts.push_back(percept);
-
-        // discount_ = discount_ * agent.discountFactor();
-
     }
 
     // Revert updates to the agent class and CTW during playout.
@@ -498,7 +459,7 @@ std::vector<double> MCTS::allQ(Agent &agent, hash_t hash)
 
 double MCTS::maxQ(Agent &agent, hash_t hash)
 {
-    symbol_list_t context_;
+    std::vector<symbol_t> context_;
 
     action_t best_action = agent.selectRandomAction(m_gen);
     reward_t best_exp = -std::numeric_limits<reward_t>::infinity();
@@ -506,7 +467,7 @@ double MCTS::maxQ(Agent &agent, hash_t hash)
 
     for (action_t a = 0; a < agent.numActions(); a++)
     {
-        symbol_list_t a_bits;
+        std::vector<symbol_t> a_bits;
         agent.enumToBits(int(a), agent.actionLength(), a_bits);
 
         context_ = hash;
@@ -542,19 +503,15 @@ double MCTS::maxQ(Agent &agent, hash_t hash)
 action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
 {
     std::vector<double> Q_values;
-    symbol_list_t context_;
+    std::vector<symbol_t> context_;
 
     action_t best_action = agent.selectRandomAction(m_gen);
     reward_t best_exp = -std::numeric_limits<reward_t>::infinity();
     bool found = false;
 
-    // std::cout << "\n--\n";
-    // printSymbolList(hash);
-    // std::cout << "\n";    
-
     for (action_t a = 0; a < agent.numActions(); a++)
     {
-        symbol_list_t a_bits;
+        std::vector<symbol_t> a_bits;
         agent.enumToBits(int(a), agent.actionLength(), a_bits);
 
         context_ = hash;
@@ -581,215 +538,6 @@ action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
             }
         }
     }
-
-    // 3, 2, 3, 3
-    // SearchNode *checker;
-    // symbol_list_t state;
-
-    // // 0, 0
-    // state = {On, Off, Off, Off, Off, Off, Off, Off, Off, Off, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,0,4,0), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // // 4, 0
-    // state = {On, Off, Off, Off, On, On, Off, Off, Off, Off, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((4,0,4,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // // 0, 4
-    // state = {On, Off, Off, On, Off, Off, Off, Off, On, Off, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,4,4,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // // 4, 3
-    // state = {On, Off, Off, On, On, On, Off, Off, Off, On, On};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((4,3,4,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-
-
-
-
-    // Check optimal path visits.
-    // context_ = {On, Off, On, Off, Off, Off, On, On, Off, On}; 
-    // SearchNode *checker;
-    // symbol_list_t state;
-
-    // 1, 0
-    // state = {Off, Off, On, Off, Off, On, Off, Off, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((1,0,0,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // std::cout << "\n";
-
-    // // 0,0
-    // state = {Off, Off, On, Off, Off, Off, Off}; 
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,0,0,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // std::cout << "\n";
-
-    // // 0,0 picked up
-    // state = {On, Off, On, Off, Off, Off, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,0,2,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // std::cout << "\n";
-
-    // // 0, 1
-    // state = {On, Off, On, Off, Off, Off, On};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,1,2,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // std::cout << "\n";
-    // // 0, 2
-    // state = {On, Off, On, Off, Off, On, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,2,2,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // std::cout << "\n";
-    // // 0, 3
-    // state = {On, Off, On, Off, Off, On, On};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,3,2,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
-
-    // std::cout << "\n";
-    // // 0, 4
-    // state = {On, Off, On, Off, Off, Off, On, Off, Off};
-    // for (action_t a = 0; a < agent.numActions(); a++)
-    // {
-    //     symbol_list_t a_bits;
-    //     agent.enumToBits(int(a), agent.actionLength(), a_bits);
-    //     context_ = state;
-
-    //     for (auto x : a_bits)
-    //     {
-    //         context_.push_back(x);
-    //     }
-    //     checker = findNode(context_);
-    //     if (checker != NULL)
-    //             std::cout << "Q((0,4,2,1), " << a << ") = " << checker->expectation() << " " << checker->visits() << "\n";
-    // }
 
     m_Q_values = Q_values;
 

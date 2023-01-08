@@ -99,9 +99,9 @@ class PhiCTWContextTree
 
         void update(symbol_t sym, bool debug = false);
 
-        symbol_list_t getCurrentContext(void);
+        std::vector<symbol_t> getCurrentContext(void);
 
-        void updateContext(const symbol_list_t &sym_list);
+        void updateContext(const std::vector<symbol_t> &sym_list);
 
         void clearContext(void);
 
@@ -119,7 +119,7 @@ class PhiCTWContextTree
 
         double logBlockProbability(void);
 
-        void updateCurrentContext(const symbol_list_t &sym_list);
+        void updateCurrentContext(const std::vector<symbol_t> &sym_list);
 
         size_t historySize(void) const;
 
@@ -132,7 +132,7 @@ class PhiCTWContextTree
     private:
         PhiCTWContextTree(void);
 
-        void updateContextNodes(const symbol_list_t &context);
+        void updateContextNodes(const std::vector<symbol_t> &context);
 
         void deleteCT(CTNode *root);
 
@@ -171,29 +171,29 @@ class PhiBinCTWContextTree
 
         const PhiBinCTWContextTree& operator=(const PhiBinCTWContextTree& rhs);
 
-        void genPerceptAndUpdate(symbol_list_t &percept); //TODO
+        void genPerceptAndUpdate(std::vector<symbol_t> &percept); //TODO
         // TODO: make sure ^ updates context with state.
         // Done.
 
-        symbol_list_t genRandomSymbols(void);
+        std::vector<symbol_t> genRandomSymbols(void);
 
-        void update(const symbol_list_t &symbols, bool debug = false);
+        void update(const std::vector<symbol_t> &symbols, bool debug = false);
 
-        void updateContext(const symbol_list_t &symbols);
+        void updateContext(const std::vector<symbol_t> &symbols);
         
-        void updateCurrentContext(const symbol_list_t &sym_list);
+        void updateCurrentContext(const std::vector<symbol_t> &sym_list);
 
         void clearContext(void);
 
-        double predict(const symbol_list_t &symbols, bool debug = false);
+        double predict(const std::vector<symbol_t> &symbols, bool debug = false);
 
-        void revert(const symbol_list_t &symbols, bool debug = false); 
+        void revert(const std::vector<symbol_t> &symbols, bool debug = false); 
          
-        void revertMany(std::vector<symbol_list_t> revertList);
+        void revertMany(std::vector<std::vector<symbol_t>> revertList);
 
         double logBlockProbability(void);
 
-        symbol_list_t getCurrentContext(void);
+        std::vector<symbol_t> getCurrentContext(void);
 
         void printContexts(void);
 
@@ -235,77 +235,6 @@ void PhiBinCTWContextTree::serialize(Archive &ar, const unsigned int version)
     ar & action_len;
     ar & m_depth;
     ar & num_factors;
-}
-
-
-
-class FacPhiBinCTWContextTree
-{
-    friend class boost::serialization::access;
-    friend class Agent;
-
-    public:
-        FacPhiBinCTWContextTree(std::vector<size_t> state_len, size_t action_len, size_t reward_len,
-                            size_t num_factors, int max_history);
-
-        explicit FacPhiBinCTWContextTree(const FacPhiBinCTWContextTree& rhs);
-
-        const FacPhiBinCTWContextTree& operator=(const FacPhiBinCTWContextTree& rhs);
-
-        void genPerceptAndUpdate(fac_symbol_list_t &percept); 
-
-        void genRandomSymbols(fac_symbol_list_t &symbol_list);
-
-        void update(const fac_symbol_list_t &percept_symbols);
-
-        void updateContext(const fac_symbol_list_t &symbols);
-
-        void updateCurrentContext(const fac_symbol_list_t &symbols);
-
-        void clearContext(void);
-
-        double predict(const fac_symbol_list_t &symbols);
-
-        std::vector<double> factoredPredict(const fac_symbol_list_t &symbols);
-
-        void revert(const fac_symbol_list_t &symbols);
-
-        double logBlockProbability(void);
-
-        fac_symbol_list_t getCurrentContext(void);
-
-        void printContexts(void);
-
-        size_t size(void) const;
-
-        void clear(void);
-
-        template<class Archive>
-        void serialize(Archive &ar, const unsigned int version);
-
-    private:
-
-        /* Only used by Boost serialization library */
-        FacPhiBinCTWContextTree(void);
-
-        std::vector<size_t> m_state_lens;
-        size_t m_action_len;
-        size_t m_reward_len;
-        size_t m_num_factors;
-        boost::ptr_vector<PhiBinCTWContextTree> m_cts;
-        size_t m_max_history;
-};
-
-
-template<class Archive>
-void FacPhiBinCTWContextTree::serialize(Archive &ar, const unsigned int version)
-{
-    ar & m_state_lens;
-    ar & m_action_len;
-    ar & m_reward_len;
-    ar & m_num_factors;
-    ar & m_cts;
-    ar & m_max_history;
 }
 
 

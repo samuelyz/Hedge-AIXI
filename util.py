@@ -1,6 +1,11 @@
 import collections
+import numpy as np
 IterableUserDict = collections.UserDict
 
+
+def exp_normalize(x):
+    a = np.logaddexp.reduce(x)
+    return np.exp(x - a)
 
 
 def enum(*sequential, **named):

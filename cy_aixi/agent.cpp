@@ -6,12 +6,10 @@
 #include "PhiCTW.hpp"
 
 Agent::Agent(size_t id, 
-            fac_action_list_t actions,
-            reward_list_t rewards,
-            std::vector<size_t> state_len,
+            std::vector<reward_t> rewards,
+            size_t state_len,
             size_t action_len,
             size_t reward_len,
-            size_t num_factors,
             size_t horizon,
             float discount_factor,
             bool use_discount,
@@ -20,7 +18,6 @@ Agent::Agent(size_t id,
             unsigned int actions_c)
 {
     m_id                    = id;
-    m_num_factors           = num_factors;
     m_state_len             = state_len;
     m_action_len            = action_len;
     m_reward_len            = reward_len;
@@ -33,11 +30,10 @@ Agent::Agent(size_t id,
     m_age                   = 0;
     m_total_reward          = 0;
 
-    // Action maps
-    for(unsigned int i = 0; i < actions.size(); i++)
+    // Actions
+    for (unsigned int i = 0; i < actions_c; i++)
     {
-        enum_action_map[i] = actions[i];
-        action_enum_map[actions[i]] = i;
+        m_actions.push_back(i);
     }
 
     //Reward map
@@ -46,19 +42,13 @@ Agent::Agent(size_t id,
         enum_reward_map[i] = rewards[i];
     }
 
-    if (m_num_factors != 1)
-    {
-        throw std::domain_error("Agent initiated with more factors than 1");
-    }
-
-    reward_ctw = new PhiBinCTWContextTree(m_state_len[0], m_action_len, m_reward_len, m_horizon * 4);
-    state_ctw  = new PhiBinCTWContextTree(m_state_len[0], m_action_len, m_state_len[0], m_horizon * 4);
+    reward_ctw = new PhiBinCTWContextTree(m_state_len, m_action_len, m_reward_len, m_horizon * 4);
+    state_ctw  = new PhiBinCTWContextTree(m_state_len, m_action_len, m_state_len, m_horizon * 4);
 }
 
 void Agent::copyAgent(const Agent &rhs)
 {
     m_id                 = rhs.m_id;
-    m_num_factors        = rhs.m_num_factors;
     m_state_len          = rhs.m_state_len;
     m_action_len         = rhs.m_action_len;
     m_reward_len         = rhs.m_reward_len;
@@ -70,8 +60,7 @@ void Agent::copyAgent(const Agent &rhs)
     m_actions_c          = rhs.m_actions_c;
     m_age                = rhs.m_age;
     m_total_reward       = rhs.m_total_reward;
-    enum_action_map      = rhs.enum_action_map;
-    action_enum_map      = rhs.action_enum_map;
+    m_actions            = rhs.m_actions;
     enum_reward_map      = rhs.enum_reward_map;
     reward_ctw           = new PhiBinCTWContextTree(*(rhs.reward_ctw));
     state_ctw           = new PhiBinCTWContextTree(*(rhs.state_ctw));
@@ -140,11 +129,6 @@ float Agent::exploreBias(void) const
     return m_explore_bias;
 }
 
-size_t Agent::numFactors(void) const
-{
-    return m_num_factors;
-}
-
 size_t Agent::actionLength(void) const
 {
     return std::ceil(std::log2(m_actions_c));
@@ -177,7 +161,7 @@ action_t Agent::selectRandomAction(randgen_t &rng)
     return rval;
 }
 
-void Agent::enumToBits(int enum_, size_t len_, symbol_list_t &symlist) const
+void Agent::enumToBits(int enum_, size_t len_, std::vector<symbol_t> &symlist) const
 {
     symlist.clear();
     for (unsigned int i=0; i < len_; i++)
@@ -187,14 +171,14 @@ void Agent::enumToBits(int enum_, size_t len_, symbol_list_t &symlist) const
     }
 }
 
-int Agent::bitsToEnum(const symbol_list_t &symbols) const
+int Agent::bitsToEnum(const std::vector<symbol_t> &symbols) const
 {
 
     int enum_ = 0;
 
-    symbol_list_t symlist = symbols;
+    std::vector<symbol_t> symlist = symbols;
 
-    symbol_list_t::const_reverse_iterator it = symlist.rbegin();
+    std::vector<symbol_t>::const_reverse_iterator it = symlist.rbegin();
     for (unsigned int c = 0; it != symlist.rend(); ++it, c++) {
         if (*it == On) enum_ |= (1 << c);
     }
@@ -203,21 +187,12 @@ int Agent::bitsToEnum(const symbol_list_t &symbols) const
 }
 
 
-void Agent::enumToAction(int enum_, fac_symbol_list_t &action_symbols) const
-{
-    auto a = enum_action_map.find(enum_);
-    fac_action_t action_;
-
-    if (a == enum_action_map.end()) return;
-
-    action_ = a->second;
-    for(auto a : action_)
-    {
-        symbol_list_t a_symbols;
-        enumToBits(a, m_action_len, a_symbols);
-        action_symbols.push_back(a_symbols);
-    }
-}
+// void Agent::enumToAction(int enum_, std::vector<symbol_t> &action_symbols) const
+// {
+//     auto a = enum_action_map.find(enum_);
+//     if (a == enum_action_map.end()) return;
+//     enumToBits(a->second, m_action_len, action_symbols);
+// }
 
 void Agent::agentRevert(ModelUndo &mu){
     m_age               = mu.age();
@@ -231,44 +206,41 @@ size_t Agent::modelSize(void)
 }
 
 
-void Agent::update(const fac_symbol_list_t &symbols)
+void Agent::update(const std::vector<symbol_t> &symbols)
 {
-    symbol_list_t state_symbols, reward_symbols;
+    std::vector<symbol_t> state_symbols, reward_symbols;
 
-    for (size_t i = 0; i < symbols[0].size(); i++)
+    for(size_t i = 0; i < symbols.size(); i++)
     {
-        if (i < m_state_len[0]) state_symbols.push_back(symbols[0][i]);
-        else reward_symbols.push_back(symbols[0][i]);
+        if (i < m_state_len) state_symbols.push_back(symbols[i]);
+        else reward_symbols.push_back(symbols[i]);
     }
 
     reward_ctw->update(reward_symbols);
     state_ctw->update(state_symbols);
 }
 
-void Agent::updateActionSet(fac_action_list_t actions)
+void Agent::updateActionSet(std::vector<action_t> actions)
 {
     return;
 }
 
-void Agent::updateContext(const fac_symbol_list_t &context_)
+void Agent::updateContext(const std::vector<symbol_t> &context_)
 {
-    reward_ctw->updateContext(context_[0]);
-    state_ctw->updateContext(context_[0]);
+    reward_ctw->updateContext(context_);
+    state_ctw->updateContext(context_);
 }
 
 
-void Agent::updateCurrentContext(const fac_symbol_list_t &symbols)
+void Agent::updateCurrentContext(const std::vector<symbol_t> &symbols)
 {
-    reward_ctw->updateCurrentContext(symbols[0]);
-    state_ctw->updateCurrentContext(symbols[0]);
+    reward_ctw->updateCurrentContext(symbols);
+    state_ctw->updateCurrentContext(symbols);
 }
 
-fac_symbol_list_t Agent::getCurrentContext(void)
+std::vector<symbol_t> Agent::getCurrentContext(void)
 {
-    symbol_list_t x = reward_ctw->getCurrentContext();
-    fac_symbol_list_t z;
-    z.push_back(x);
-    return z;
+    return reward_ctw->getCurrentContext();
 }
 
 void Agent::printContexts(void)
@@ -282,13 +254,13 @@ void Agent::clearContext(void)
     state_ctw->clearContext();
 }
 
-std::vector<double> Agent::predict(const fac_symbol_list_t &symbols)
+std::vector<double> Agent::predict(const std::vector<symbol_t> &symbols)
 {
-    symbol_list_t state_symbols, reward_symbols;
-    for (size_t i = 0; i < symbols[0].size(); i++)
+    std::vector<symbol_t> state_symbols, reward_symbols;
+    for (size_t i = 0; i < symbols.size(); i++)
     {
-        if (i < m_state_len[0]) state_symbols.push_back(symbols[0][i]);
-        else reward_symbols.push_back(symbols[0][i]);
+        if (i < m_state_len) state_symbols.push_back(symbols[i]);
+        else reward_symbols.push_back(symbols[i]);
     }
 
     std::vector<double> prob_ = {reward_ctw->predict(reward_symbols), state_ctw->predict(state_symbols)};
@@ -296,26 +268,26 @@ std::vector<double> Agent::predict(const fac_symbol_list_t &symbols)
 }
 
 // ! CHECK
-fac_symbol_list_t Agent::genPercept(void)
+std::vector<symbol_t> Agent::genPercept(void)
 {
-    fac_symbol_list_t z;
-    symbol_list_t x, y;
+    std::vector<symbol_t> x, y;
     x = state_ctw->genRandomSymbols();
     y = reward_ctw->genRandomSymbols();
     x.insert(x.end(), y.begin(), y.end());
-    z.push_back(x);
-    return z;
+    return x;
 }
 
 // ! CHECK
-void Agent::genPerceptAndUpdate(fac_symbol_list_t &percept)
+void Agent::genPerceptAndUpdate(std::vector<symbol_t> &percept)
 {
-    symbol_list_t X;
-    symbol_list_t Y;
+    std::vector<symbol_t> X;
+    std::vector<symbol_t> Y;
     state_ctw->genPerceptAndUpdate(X);
     reward_ctw->genPerceptAndUpdate(Y);
     X.insert(X.end(), Y.begin(), Y.end());
-    percept.push_back(X);
+
+    // return
+    percept.insert(percept.end(), X.begin(), X.end());
 }
 
 reward_t Agent::generateRewardSamples(int n)
@@ -323,20 +295,20 @@ reward_t Agent::generateRewardSamples(int n)
     reward_t R = 0.0;
     for(int k = 0; k < n; k++)
     {
-        fac_symbol_list_t percept_ = genPercept();
+        std::vector<symbol_t> percept_ = genPercept();
         reward_t r_ = decodeReward(percept_);
         R += r_;
     }
     return R;
 }
 
-void Agent::modelRevert(const fac_symbol_list_t &symbols)
+void Agent::modelRevert(const std::vector<symbol_t> &symbols)
 {
-    symbol_list_t state_symbols, reward_symbols;
-    for (size_t i = 0; i < symbols[0].size(); i++)
+    std::vector<symbol_t> state_symbols, reward_symbols;
+    for (size_t i = 0; i < symbols.size(); i++)
     {
-        if (i < m_state_len[0]) state_symbols.push_back(symbols[0][i]);
-        else reward_symbols.push_back(symbols[0][i]);
+        if (i < m_state_len) state_symbols.push_back(symbols[i]);
+        else reward_symbols.push_back(symbols[i]);
     }
 
     state_ctw->revert(state_symbols);
@@ -364,7 +336,7 @@ unsigned short Agent::float_to_half(const float x) { // IEEE-754 16-bit floating
     return (b&0x80000000)>>16 | (e>112)*((((e-112)<<10)&0x7C00)|m>>13) | ((e<113)&(e>101))*((((0x007FF000+m)>>(125-e))+1)>>1) | (e>143)*0x7FFF; // sign : normalized : denormalized : saturate
 }
 
-unsigned short Agent::bits_to_half(symbol_list_t bits)
+unsigned short Agent::bits_to_half(std::vector<symbol_t> bits)
 {
     unsigned short r = 0;
     for (unsigned int c = 0; c < bits.size(); c++)
@@ -377,9 +349,9 @@ unsigned short Agent::bits_to_half(symbol_list_t bits)
     return r;
 }
 
-symbol_list_t Agent::half_to_bits(const unsigned short x)
+std::vector<symbol_t> Agent::half_to_bits(const unsigned short x)
 {
-    symbol_list_t X;
+    std::vector<symbol_t> X;
     for (unsigned int c = 0; c < 16; c++)
     {
         if (x & (1 << (16-1-c)))
@@ -394,7 +366,7 @@ symbol_list_t Agent::half_to_bits(const unsigned short x)
 }
 
 
-float Agent::BitsToFloat(symbol_list_t bits)
+float Agent::BitsToFloat(std::vector<symbol_t> bits)
 {
     ushort x = bits_to_half(bits);
     return half_to_float(x);
@@ -402,14 +374,13 @@ float Agent::BitsToFloat(symbol_list_t bits)
 
 // NOTE: Used in SearchNode::sample and MCTS playout
 
-reward_t Agent::decodeReward(fac_symbol_list_t &percept)
+reward_t Agent::decodeReward(std::vector<symbol_t> &percept)
 {
-    symbol_list_t reward_bits;
-    symbol_list_t p_ = percept[0];
+    std::vector<symbol_t> reward_bits;
 
-    for(size_t j = m_state_len[0]; j < p_.size(); j++)
+    for(size_t j = m_state_len; j < percept.size(); j++)
     {
-        reward_bits.push_back(p_[j]);
+        reward_bits.push_back(percept[j]);
     }
     // ! Check length of reward_bits is correct?
     unsigned int r = 0;
@@ -435,13 +406,11 @@ reward_t Agent::decodeReward(fac_symbol_list_t &percept)
 }
 
 
-void Agent::decodeState(fac_symbol_list_t &percept, symbol_list_t &state_symbols)
+void Agent::decodeState(std::vector<symbol_t> &percept, std::vector<symbol_t> &state_symbols)
 {
-    symbol_list_t p_ = percept[0];
-
-    for(size_t i = 0; i < m_state_len[0]; i++)
+    for(size_t i = 0; i < m_state_len; i++)
     {
-        state_symbols.push_back(p_[i]);
+        state_symbols.push_back(percept[i]);
     }
 }
 

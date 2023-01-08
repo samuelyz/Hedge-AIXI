@@ -3,15 +3,13 @@
 #include "mc_aixi_ctw.hpp"
 
 
-MC_AIXI_CTW::MC_AIXI_CTW(fac_action_list_t actions,
-                         reward_list_t rewards,
+MC_AIXI_CTW::MC_AIXI_CTW(std::vector<reward_t> rewards,
                          size_t n,
                          size_t horizon,
                          float discount_factor,
                          bool use_discount,
                          float explore_const,
-                         size_t num_factors,
-                         std::vector<size_t> state_len, 
+                         size_t state_len, 
                          size_t action_len,
                          size_t reward_len,
                          reward_t maxReward,
@@ -20,9 +18,9 @@ MC_AIXI_CTW::MC_AIXI_CTW(fac_action_list_t actions,
 {
     for (size_t i=0; i < n; i++)
     {
-        m_agents.push_back(new Agent(i, actions, rewards, state_len, action_len, 
-                        reward_len, num_factors, horizon, discount_factor,
-                        use_discount, explore_const, maxReward, num_actions));
+        m_agents.push_back(new Agent(i, rewards, state_len, action_len, 
+                        reward_len, horizon, discount_factor, use_discount, 
+                        explore_const, maxReward, num_actions));
     }
     mcts = new MCTS(sims);
 }
@@ -70,7 +68,7 @@ bool MC_AIXI_CTW::save(const std::string &fname)
 
 
 
-void MC_AIXI_CTW::update(const fac_symbol_list_t &symbols)
+void MC_AIXI_CTW::update(const std::vector<symbol_t> &symbols)
 {
     for(size_t i = 0; i < m_agents.size(); i++)
     {
@@ -78,21 +76,21 @@ void MC_AIXI_CTW::update(const fac_symbol_list_t &symbols)
     }
 }
 
-void MC_AIXI_CTW::updateActionSet(fac_action_list_t actions)
-{
-    for (size_t i = 0; i < m_agents.size(); i++){
-        m_agents[i].updateActionSet(actions);
-    }
-}
+// void MC_AIXI_CTW::updateActionSet(fac_action_list_t actions)
+// {
+//     for (size_t i = 0; i < m_agents.size(); i++){
+//         m_agents[i].updateActionSet(actions);
+//     }
+// }
 
-void MC_AIXI_CTW::updateContext(const fac_symbol_list_t &symbols)
+void MC_AIXI_CTW::updateContext(const std::vector<symbol_t> &symbols)
 {
     for (size_t i = 0; i < m_agents.size(); i++){
         m_agents[i].updateContext(symbols);
     }
 }
 
-void MC_AIXI_CTW::updateCurrentContext(const fac_symbol_list_t &symbols)
+void MC_AIXI_CTW::updateCurrentContext(const std::vector<symbol_t> &symbols)
 {
     for(size_t i = 0; i < m_agents.size(); i++)
     {
@@ -100,7 +98,7 @@ void MC_AIXI_CTW::updateCurrentContext(const fac_symbol_list_t &symbols)
     }
 }
 
-std::vector<double> MC_AIXI_CTW::predict(const fac_symbol_list_t &symbols, size_t unit){
+std::vector<double> MC_AIXI_CTW::predict(const std::vector<symbol_t> &symbols, size_t unit){
     Agent &ai = m_agents[unit];
     return ai.predict(symbols);
 }
@@ -138,7 +136,7 @@ uint64_t MC_AIXI_CTW::age(size_t id) const
 }
 
 
-fac_symbol_list_t MC_AIXI_CTW::getCurrentContext(void)
+std::vector<symbol_t> MC_AIXI_CTW::getCurrentContext(void)
 {
     return m_agents[0].getCurrentContext();
 }

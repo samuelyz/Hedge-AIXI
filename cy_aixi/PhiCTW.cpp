@@ -146,7 +146,7 @@ void PhiCTWContextTree::deleteCT(CTNode *n){
 
 // TODO:
 // Flip the context should be suffix based.
-void PhiCTWContextTree::updateContextNodes(const symbol_list_t &context){
+void PhiCTWContextTree::updateContextNodes(const std::vector<symbol_t> &context){
 
     // std::deque<CTNode *>().swap(context_nodes); // Clear elements and free memory.
     context_nodes.clear(); //This is what I want. I just want to remove the reference and not the actual nodes pointed to itself.
@@ -177,7 +177,7 @@ void PhiCTWContextTree::updateContextNodes(const symbol_list_t &context){
     }
 }
 
-void PhiCTWContextTree::updateContext(const symbol_list_t &sym_list)
+void PhiCTWContextTree::updateContext(const std::vector<symbol_t> &sym_list)
 {
     current_context = sym_list;
 }
@@ -318,13 +318,13 @@ symbol_t PhiCTWContextTree::genRandomSymbol(randgen_t &rng)
 
 }
 
-symbol_list_t PhiCTWContextTree::getCurrentContext(void)
+std::vector<symbol_t> PhiCTWContextTree::getCurrentContext(void)
 {
     return current_context;
 }
 
 // ! Is this necessary?
-void PhiCTWContextTree::updateCurrentContext(const symbol_list_t &sym_list)
+void PhiCTWContextTree::updateCurrentContext(const std::vector<symbol_t> &sym_list)
 {
     for(size_t i = 0; i < sym_list.size(); i++){
         current_context.push_back(sym_list[i]);
@@ -489,7 +489,7 @@ num_factors(num_factors)
 
     for (size_t i = 0; i < num_factors; i++){
         m_cts.push_back(new PhiCTWContextTree(m_depth + i, max_history));
-        symbol_list_t initial;
+        std::vector<symbol_t> initial;
         for(size_t j = 0; j < m_depth; j++){
             initial.push_back(Off);
         }
@@ -530,13 +530,13 @@ const PhiBinCTWContextTree &PhiBinCTWContextTree::operator=(const PhiBinCTWConte
 
 
 // !CHECK
-void PhiBinCTWContextTree::genPerceptAndUpdate(symbol_list_t &percept)
+void PhiBinCTWContextTree::genPerceptAndUpdate(std::vector<symbol_t> &percept)
 {
     // Generate percept
     for (size_t i=0; i < num_factors; i++)
     {
         // Store ith ctw's context.
-        symbol_list_t context_ = m_cts[i].getCurrentContext();
+        std::vector<symbol_t> context_ = m_cts[i].getCurrentContext();
         
         // Generate a random symbol
         symbol_t sym = m_cts[i].genRandomSymbol(*rng);
@@ -544,7 +544,7 @@ void PhiBinCTWContextTree::genPerceptAndUpdate(symbol_list_t &percept)
         // Update the contexts of the proceeding ctws.
         for (size_t j = i+1; j < num_factors; j++)
         {
-            symbol_list_t slist;
+            std::vector<symbol_t> slist;
             slist.push_back(sym);
             m_cts[j].updateCurrentContext(slist);
         }
@@ -560,14 +560,14 @@ void PhiBinCTWContextTree::genPerceptAndUpdate(symbol_list_t &percept)
 }
 
 
-symbol_list_t PhiBinCTWContextTree::genRandomSymbols(void){
-    symbol_list_t symlist;
+std::vector<symbol_t> PhiBinCTWContextTree::genRandomSymbols(void){
+    std::vector<symbol_t> symlist;
 
     // Generate symbols
     for (size_t i = 0; i < num_factors; i++){
         
         // Store ith ctw's context.
-        symbol_list_t context_ = m_cts[i].getCurrentContext();
+        std::vector<symbol_t> context_ = m_cts[i].getCurrentContext();
 
         // Generate ith random symbol.
         symbol_t sym = m_cts[i].genRandomSymbol(*rng);
@@ -575,7 +575,7 @@ symbol_list_t PhiBinCTWContextTree::genRandomSymbols(void){
         // Update the contexts of the proceeding ctws.
         for (size_t j = i+1; j < num_factors; j++)
         {
-            symbol_list_t slist;
+            std::vector<symbol_t> slist;
             slist.push_back(sym);
             m_cts[j].updateCurrentContext(slist);
         }
@@ -588,7 +588,7 @@ symbol_list_t PhiBinCTWContextTree::genRandomSymbols(void){
 }
 
 
-void PhiBinCTWContextTree::update(const symbol_list_t &symbols, bool debug){
+void PhiBinCTWContextTree::update(const std::vector<symbol_t> &symbols, bool debug){
     for(size_t i = 0; i < num_factors; i++){
         if (debug && i == 2)
         {
@@ -599,7 +599,7 @@ void PhiBinCTWContextTree::update(const symbol_list_t &symbols, bool debug){
         }
 
         for (size_t j = i+1; j < num_factors; j++){
-            symbol_list_t slist;
+            std::vector<symbol_t> slist;
             slist.push_back(symbols[i]);
             m_cts[j].updateCurrentContext(slist);
         }
@@ -608,7 +608,7 @@ void PhiBinCTWContextTree::update(const symbol_list_t &symbols, bool debug){
 
 // Returns just the [s, a] context, hence only the context of
 // the 0th tree.
-symbol_list_t PhiBinCTWContextTree::getCurrentContext(void)
+std::vector<symbol_t> PhiBinCTWContextTree::getCurrentContext(void)
 {
     return m_cts[0].getCurrentContext();
 }
@@ -623,14 +623,14 @@ void PhiBinCTWContextTree::printContexts(void)
 }
 
 
-void PhiBinCTWContextTree::updateContext(const symbol_list_t &symbols){
+void PhiBinCTWContextTree::updateContext(const std::vector<symbol_t> &symbols){
     for(size_t i = 0; i < num_factors; i++){
         m_cts[i].updateContext(symbols);
     }
 }
 
 
-void PhiBinCTWContextTree::updateCurrentContext(const symbol_list_t &sym_list)
+void PhiBinCTWContextTree::updateCurrentContext(const std::vector<symbol_t> &sym_list)
 {
     for(size_t i = 0; i < num_factors; i++){
         m_cts[i].updateCurrentContext(sym_list);
@@ -645,7 +645,7 @@ void PhiBinCTWContextTree::clearContext(void)
 }
 
 
-double PhiBinCTWContextTree::predict(const symbol_list_t &symbols, bool debug){
+double PhiBinCTWContextTree::predict(const std::vector<symbol_t> &symbols, bool debug){
     double lph =  logBlockProbability();
     update(symbols, debug);
     double lphs = logBlockProbability();
@@ -670,7 +670,7 @@ double PhiBinCTWContextTree::logBlockProbability(void){
 }
 
 
-void PhiBinCTWContextTree::revert(const symbol_list_t &symbols, bool debug){
+void PhiBinCTWContextTree::revert(const std::vector<symbol_t> &symbols, bool debug){
     for(size_t i = 0; i < num_factors; i++){
         if (debug && i == 2)
         {
@@ -685,7 +685,7 @@ void PhiBinCTWContextTree::revert(const symbol_list_t &symbols, bool debug){
 }
 
 
-void PhiBinCTWContextTree::revertMany(std::vector<symbol_list_t> revertList)
+void PhiBinCTWContextTree::revertMany(std::vector<std::vector<symbol_t>> revertList)
 {
     for (auto &sym: revertList)
     {
@@ -720,233 +720,6 @@ size_t PhiBinCTWContextTree::size(void) const
     return tot_;
 }
 
-
-// ----------------------------------------------------------------------
-// FacPhiBinCTWContextTree Functions
-
-
-FacPhiBinCTWContextTree::FacPhiBinCTWContextTree(std::vector<size_t> state_len, size_t action_len, 
-size_t reward_len, size_t num_factors, int max_history):
-    m_state_lens(state_len),
-    m_action_len(action_len),
-    m_reward_len(reward_len),
-    m_num_factors(num_factors),
-    m_max_history(max_history)
-{
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        m_cts.push_back(new PhiBinCTWContextTree(m_state_lens[i], action_len, 
-                        (m_state_lens[i]+m_reward_len), max_history));
-    }
-}
-
-
-FacPhiBinCTWContextTree::FacPhiBinCTWContextTree(const FacPhiBinCTWContextTree& rhs)
-{
-    m_state_lens        = rhs.m_state_lens;
-    m_action_len        = rhs.m_action_len;
-    m_reward_len       = rhs.m_reward_len;
-    m_num_factors       = rhs.m_num_factors;
-    m_max_history       = rhs.m_max_history;
-    m_cts               = rhs.m_cts;
-}
-
-const FacPhiBinCTWContextTree &FacPhiBinCTWContextTree::operator=(const FacPhiBinCTWContextTree& rhs)
-{
-    if (this != boost::addressof(rhs))
-    {
-        m_cts.clear();
-        m_cts               = rhs.m_cts;
-        m_state_lens        = rhs.m_state_lens;
-        m_action_len        = rhs.m_action_len;
-        m_reward_len       = rhs.m_reward_len;
-        m_num_factors       = rhs.m_num_factors;
-        m_max_history       = rhs.m_max_history;
-    }
-    return *this;
-}
-
-
-
-void FacPhiBinCTWContextTree::genPerceptAndUpdate(fac_symbol_list_t &percept)
-{   
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        symbol_list_t percept_;
-        m_cts[i].genPerceptAndUpdate(percept_);
-        percept.push_back(percept_);
-    }
-}
-
-
-void FacPhiBinCTWContextTree::genRandomSymbols(fac_symbol_list_t &symbol_list)
-{   
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        // printSymbolList(m_cts[i].getCurrentContext());
-        symbol_list_t syms = m_cts[i].genRandomSymbols();
-        // printSymbolList(syms);
-        symbol_list.push_back(syms);
-    }
-}
-
-
-void FacPhiBinCTWContextTree::update(const fac_symbol_list_t &percept_symbols)
-{
-    assert(m_num_factors == percept_symbols.size());
-
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        // TODO: Check what's going on in the update step that is fking up the LPW_before.
-        // Why is LPW just repeating the KT_prob even though there are child nodes?
-        // if (i == 1)
-        // {
-        //     m_cts[i].update(percept_symbols[i], true);
-        // }
-        // else{
-        //     m_cts[i].update(percept_symbols[i], false);
-        // }
-
-        m_cts[i].update(percept_symbols[i], false);
-
-    }
-}
-
-
-void FacPhiBinCTWContextTree::updateContext(const fac_symbol_list_t &symbols)
-{
-    assert(m_num_factors == symbols.size());
-
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        m_cts[i].updateContext(symbols[i]);
-    }
-}
-
-
-void FacPhiBinCTWContextTree::updateCurrentContext(const fac_symbol_list_t &symbols)
-{
-    assert(m_num_factors == symbols.size());
-
-    for(size_t i = 0; i < symbols.size(); i++)
-    {
-        m_cts[i].updateCurrentContext(symbols[i]);
-    }
-}
-
-
-void FacPhiBinCTWContextTree::clearContext(void)
-{
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        m_cts[i].clearContext();
-    }
-}
-
-
-double FacPhiBinCTWContextTree::predict(const fac_symbol_list_t &symbols)
-{
-    assert(m_num_factors == symbols.size());
-    double lph = logBlockProbability();
-    update(symbols);
-    double lphs = logBlockProbability();
-    revert(symbols);
-
-    assert(fabs(lph - logBlockProbability()) < 1e-13);
-
-    return std::exp(lphs - lph);
-}
-
-std::vector<double> FacPhiBinCTWContextTree::factoredPredict(const fac_symbol_list_t &symbols)
-{
-    assert(m_num_factors == symbols.size());
-
-    double min_ = std::numeric_limits<double>::infinity();
-    double max_ = -std::numeric_limits<double>::infinity();
-
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        double prob_ = m_cts[i].predict(symbols[i], false);
-   
-        if (prob_ < min_)
-        {
-            min_ = prob_;
-        }
-        if (prob_ > max_)
-        {
-            max_ = prob_;
-        }
-    }
-
-    return {min_, max_};
-}
-
-
-void FacPhiBinCTWContextTree::revert(const fac_symbol_list_t &symbols)
-{
-    assert(m_num_factors == symbols.size());
-
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        m_cts[i].revert(symbols[i]);
-    }
-}
-
-
-double FacPhiBinCTWContextTree::logBlockProbability(void)
-{
-    double total = 0.0;
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        double temp_ = m_cts[i].logBlockProbability();
-        total += temp_;
-    }
-    return total;
-}
-
-
-fac_symbol_list_t FacPhiBinCTWContextTree::getCurrentContext(void)
-{
-    fac_symbol_list_t out_;
-
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        out_.push_back(m_cts[i].getCurrentContext());
-    }
-
-    return out_;
-}
-
-void FacPhiBinCTWContextTree::printContexts(void)
-{
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        std::cout << i << "\n";
-        m_cts[i].printContexts();
-        std::cout << "~\n";
-    }
-    std::cout << "==========\n";
-}
-
-
-size_t FacPhiBinCTWContextTree::size(void) const
-{
-    size_t tot_ = 0;
-    for(size_t i = 0; i < m_cts.size(); i++)
-    {
-        tot_ += m_cts[i].size();
-    }
-    return tot_;
-}
-
-
-void FacPhiBinCTWContextTree::clear(void)
-{
-    for(size_t i = 0; i < m_num_factors; i++)
-    {
-        m_cts[i].clear();
-    }
-}
 
 
 
