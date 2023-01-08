@@ -10,27 +10,7 @@ from attrdict import AttrDict
 from itertools import count
 
 
-def train(agent, env, cfg):
-    while agent.age < cfg.steps:
-        agent.reset()
-        obs, info_ = env.reset()
-        action = None
-        reward = 0
-        state = agent.get_state(action, obs, reward, info_)
-
-        for t in count():
-            action = agent.policy(state)
-            obs, reward, done, trunc, _ = env.step(action)
-            next_state = agent.get_state(action, obs, reward, info_)
-            agent.model_update(action, next_state, reward)
-
-            if done or trunc:
-                break
-
-            state = next_state
-
-
-def train_loop(agent, env, cfg, display_ = False, log_ = True):
+def train(agent, env, cfg, display_ = False, log_ = True):
     episode_durations = []
     episode_rewards   = []
     episode_probs     = []
@@ -39,23 +19,21 @@ def train_loop(agent, env, cfg, display_ = False, log_ = True):
     episode_t         = 0
     while agent.age < cfg.steps:
         agent.reset()
-        obs, info_   = env.reset()
-        done, trunc = False, False
-        reward   = 0 # ! CHECK
+        obs, info_ = env.reset()
+        action = None
+        reward = 0
+        state = agent.get_state(action, obs, reward, info_)
+
         probs    = []
         rewards  = []
         actions  = []
         for t in count():
             start_time = datetime.now()
-            # Update internal representation with percept.
-            agent.update_percept(obs, reward, info_)
-            percept_prob = agent.percept_probability()
-            action = agent.policy()
-            obs, reward, done, trunc, info_ = env.step(action)
-
-            # Update agent.
-            agent.update_action(action)
-            agent.model_update()
+            action = agent.policy(state)
+            obs, reward, done, trunc, _ = env.step(action)
+            next_state = agent.get_state(action, obs, reward, info_)
+            percept_prob = agent.percept_probability(action, next_state, reward)
+            agent.model_update(action, next_state, reward)
 
             rewards.append(reward)
             actions.append(action)
@@ -71,7 +49,7 @@ def train_loop(agent, env, cfg, display_ = False, log_ = True):
             if done or trunc:
                 break
 
-        print(agent.total_reward, agent.reward, agent.age)
+            state = next_state
 
         episode_durations.append(t)
         episode_rewards.append(rewards)

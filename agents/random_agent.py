@@ -9,17 +9,14 @@ class RandomAgent(Agent):
     def __init__(self, cfg) -> None:
         super().__init__(cfg)
 
-    def encode_reward(self, reward):
-        return super().encode_reward(reward)
-
     def model_update(self, action, state, reward):
         self.total_reward += reward
         self.age += 1
 
-    def policy(self):
+    def policy(self, state):
         return self.random_action()
 
-    def percept_probability(self):
+    def percept_probability(self, action, state, reward):
         return 0.0
 
     def info(self):

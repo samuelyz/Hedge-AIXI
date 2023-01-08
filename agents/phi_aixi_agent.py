@@ -74,7 +74,7 @@ class PhiAIXI(PhiAgent):
         self.total_reward += reward
         self.age          += 1
 
-    def policy(self):
+    def policy(self, state):
         if self.rng.random() < self.explore_rate:
             action = self.random_action()
             self.explored = True
@@ -86,6 +86,13 @@ class PhiAIXI(PhiAgent):
 
         return self.decode_action(action)
 
-    def percept_probability(self):
-        percept = self.state + self.reward_symbols
-        return self.model.predict(percept)[0]
+    def percept_probability(self, action, state, reward):
+        reward_symbols = self.encode_reward(reward)
+        action_symbols = util.encode(action, self.action_len)
+
+        # Set the context.
+        self.model.updateContext(self.prev_state + action_symbols)
+        return self.model.predict(state + reward_symbols)[0]
+
+    def info(self):
+        pass

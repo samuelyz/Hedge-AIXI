@@ -39,14 +39,14 @@ class Agent:
     def model_update(self, action, state, reward):
         pass
 
-    def policy(self):
+    def policy(self, state):
         pass
 
     def random_action(self):
         a = self.rng.integers(0, self.num_actions)
         return a
 
-    def percept_probability(self):
+    def percept_probability(self, action, state, reward):
         pass
 
     def reset(self):

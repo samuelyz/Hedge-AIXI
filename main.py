@@ -9,7 +9,7 @@ from attrdict import AttrDict
 
 from environments.stop_heist import StopHeist
 from agents.random_agent import RandomAgent
-from train import train_loop
+import train
 
 reward_len = 2
 n_threads = 1
@@ -77,4 +77,4 @@ run_cfg = AttrDict(
 
 
 
-train_loop(agent, env, run_cfg, display_= True, log_ = False)
+train.train(agent, env, run_cfg, display_= True, log_ = False)
