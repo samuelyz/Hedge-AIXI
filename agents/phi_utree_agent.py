@@ -25,13 +25,11 @@ class Phi_UTree(PhiAgent):
 
     def get_state(self, action, obs, reward, info_):
         if action != None:
-            a = self.Abstraction.get_action(action)
-            self.Abstraction.update_action(a)
+            self.Abstraction.update_action(action)
         else:
             action = self.random_action() # a bit of a hack.
 
-        self.Abstraction.update_percept((obs, reward, info_))
-        self.Abstraction.generate_actions((obs, reward, info_))
+        self.Abstraction.update_percept(obs, reward, info_)
 
         # Update the model with new transition. 
         state = self.Abstraction.get_state() 

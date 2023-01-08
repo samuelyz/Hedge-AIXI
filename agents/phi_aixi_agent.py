@@ -53,14 +53,12 @@ class PhiAIXI(PhiAgent):
         r_encoding = self.reward_enum_map[reward]
         return util.encode(r_encoding, self.reward_len)
 
+
     def get_state(self, action, obs, reward, info_):
         if action != None:
-            a = self.Abstraction.get_action(action)
-            self.Abstraction.update_action(a)
+            self.Abstraction.update_action(action)
 
-        self.Abstraction.update_percept((obs, reward, info_))
-        self.Abstraction.generate_actions((obs, reward, info_))
-
+        self.Abstraction.update_percept(obs, reward, info_)
         return self.Abstraction.get_state()
         
     def model_update(self, action, state, reward):
@@ -98,4 +96,8 @@ class PhiAIXI(PhiAgent):
         return self.model.allQ(state)
 
     def info(self):
+        pass
+
+    # TODO
+    def reset(self):
         pass
