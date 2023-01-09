@@ -1,34 +1,56 @@
 
 import copy
-
-from attrdict import AttrDict
-
 import numpy as np
+from multiprocessing import Pool
+from attrdict import AttrDict
 from sklearn.ensemble import RandomForestClassifier
 
 from agents.phi_aixi_agent import PhiAgent
+from abstraction.abstraction import Abstraction
+
+def feature_update_percept(feature, obs, reward, info_ = None):
+    feature.update_percept(obs, reward, info_)
+
+def feature_update_action(feature, action, info_ = None):
+    feature.update_action(action, info_)
 
 class ExpertGenerator:
 
     def __init__(self, cfg) -> None:
 
-        self.features       = cfg.predicates
+        self.features       = copy.deepcopy(cfg.predicates)
         self.n_features     = len(self.features)
-        self.X              = []
-        self.Y              = []
         self.n_samples      = cfg.get("n_samples", 1000)
         self.model_size     = cfg.get("model_size", 16)
         self.seed           = cfg.get("seed", 123)
         self.n_trees        = cfg.get("n_trees", 200)
         self.min_split      = cfg.get("min_split", 0.01)
-        self.abs_class      = cfg.abstraction_class
-        self.abs_cfg        = cfg.abstraction_cfg
-        self.model_cfg      = cfg.model_cfg
-        self.actions        = cfg.actions
+        self.expert_cfg     = cfg.expert_cfg
 
-    def update(self, x, y):
-        self.X.append(x)
-        self.Y.append(y)
+        self.prev_state     = [0 for i in range(len(self.features))]
+        self.next_state     = None
+        self.X              = []
+        self.Y              = []
+
+    def update_percept(self, obs, reward, info_ = None):
+        for feature in self.features:
+            feature.update_percept(obs, reward, info_)
+
+    def update_action(self, action, info_ = None):
+        for feature in self.features:
+            feature.update_action(action, info_)
+
+    def get_state(self, action, obs, reward, info_ = None):
+        if action != None:
+            self.update_action(action)
+        self.update_percept(obs, reward, info_)
+
+        self.next_state = [f.evaluate() for f in self.features]
+
+    def update(self, reward):
+        self.X.append(self.prev_state)
+        self.Y.append(reward)
+        self.prev_state = self.next_state
 
     def initialise(self, K):
         return self.generate_models(K)
@@ -52,18 +74,22 @@ class ExpertGenerator:
                                        replace=False)
 
             preds = [copy.deepcopy(self.features[x]) for x in sample_]
+            print("Preds:")
+            sample_ = sorted(sample_, reverse=True)
+            print(sample_)
 
-            abs_cfg               = copy.deepcopy(self.abs_cfg)
-            abs_cfg["predicates"] = preds
-            abs_cfg["actions"]    = copy.deepcopy(self.actions)
-            
-            abstractor = self.abs_class(abs_cfg)
+            abs_cfg                   = AttrDict({"predicates": preds})
 
-            model_cfg                = copy.deepcopy(self.model_cfg)
-            model_cfg["seed"]        = self.seed
-            model_cfg["num_actions"] = len(self.actions)
-            model_cfg["Abstraction"] = abstractor
+            expert_cfg                = copy.deepcopy(self.expert_cfg)
+            expert_cfg["seed"]        = self.seed
+            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
 
-            models.append(PhiAgent(model_cfg))
+            models.append(PhiAgent(expert_cfg))
+
+        self.clear()
 
         return models
+
+    def clear(self):
+        self.X = []
+        self.Y = []

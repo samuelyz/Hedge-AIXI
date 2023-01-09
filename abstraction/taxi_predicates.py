@@ -18,6 +18,9 @@ class PassengerPickedUp(Predicate):
     def clear(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"IsPassengerPickedUp"
+
 
 class PassengerPosition(Predicate):
 
@@ -40,6 +43,9 @@ class PassengerPosition(Predicate):
     def reset(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"PassengerPosition({self.N})"
+
 
 class DestinationPosition(Predicate):
 
@@ -61,6 +67,10 @@ class DestinationPosition(Predicate):
     def reset(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"DestinationPosition({self.N})"
+
+
 class TaxiPosition(Predicate):
 
     def __init__(self, nrows, ncols, N) -> None:
@@ -81,6 +91,9 @@ class TaxiPosition(Predicate):
 
     def reset(self):
         self.observation = None
+    
+    def __repr__(self) -> str:
+        return f"TaxiPosition({self.N})"
 
 
 class TaxiPosition_N(Predicate):
@@ -113,6 +126,8 @@ class TaxiPosition_N(Predicate):
     def reset(self):
         self.history = []
 
+    def __repr__(self) -> str:
+        return f"dTaxiPosition({self.N})"
 
 class XPosEven(Predicate):
     
@@ -131,6 +146,10 @@ class XPosEven(Predicate):
     def reset(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"XPosEven"
+
+
 
 class YPosEven(Predicate):
 
@@ -148,6 +167,9 @@ class YPosEven(Predicate):
 
     def reset(self):
         self.observation = None
+
+    def __repr__(self) -> str:
+        return f"YPosEven"
 
 
 class xDistToPassenger(Predicate):
@@ -182,6 +204,9 @@ class xDistToPassenger(Predicate):
     def reset(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"X_Dist_To_Passenger({self.N})"
+
 
 class yDistToPassenger(Predicate):
 
@@ -215,6 +240,9 @@ class yDistToPassenger(Predicate):
     def reset(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"Y_Dist_To_Passenger({self.N})"
+
 
 class xDistToDestination(Predicate):
     
@@ -246,6 +274,9 @@ class xDistToDestination(Predicate):
     def reset(self):
         self.observation = None
 
+    def __repr__(self) -> str:
+        return f"xDistToDestination({self.N})"
+
 
 class yDistToDestination(Predicate):
     
@@ -275,4 +306,5 @@ class yDistToDestination(Predicate):
 
         return code[self.N]
 
-
+    def __repr__(self) -> str:
+        return f"yDistToDestination({self.N})"

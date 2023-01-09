@@ -35,16 +35,21 @@ class HedgeAIXI(Agent):
         self.reward             = None
 
     def get_state(self, action, obs, reward, info_ = None):
+        # Update predicates in model generator.
+        self.model_generator.get_state(action, obs, reward, info_)
+
+        # Get state from each expert.
         states = [m.get_state(action, obs, reward, info_) for m in self.models]
+        
         self.obs = obs
         self.reward = reward
         return states
 
 
-    def model_update(self, action, state, reward):
+    def model_update(self, state, action, next_state, reward):
 
         # Predictions
-        p       = np.array([m.predict(action, state, reward) for m in self.models])
+        p       = np.array([self.models[i].predict(state[i], action, next_state[i], reward) for i in range(self.M)])
         bayes_p = exp_normalize(self.log_weights).dot(p)
 
         # Compute losses
@@ -56,25 +61,27 @@ class HedgeAIXI(Agent):
         self.LL_t = self.LL_t + L_t
 
         # Activate/Deactivate experts
-        if (self.age % self.update_t) == 0:
+        if self.age > 0 and (self.age % self.update_t) == 0:
             k = np.argmin(self.log_weights)
             # Free memory
             self.models[k].free_memory(); del self.models[k]
             
-            # Update with new.
-            self.models[k] = self.model_generator.generate_model()
+            # Update with new model
+            self.models[k] = self.model_generator.generate_models(1)
             s = self.models[k].get_state(None, self.obs, self.reward)
-            state[k] = s
+            next_state[k] = s
             self.log_weights[k] = - self.eta * self.LL_t
 
         # Update models.
         for i in range(self.M):
-            self.models[i].model_update(action, state[i], reward)
+            self.models[i].model_update(state[i], action, next_state[i], reward)
+
+        self.model_generator.update(reward)
 
         self.total_reward += reward
         self.age += 1
 
-        return state
+        return next_state
         
     def policy(self, state):
         if self.rng.random() < self.explore_rate:
