@@ -115,7 +115,7 @@ class TaxiPosition_N(Predicate):
             self.history.pop(0)
     
     def evaluate(self):
-        if len(self.history) < self.N:
+        if len(self.history) < self.d:
             return 0
         obs = self.history[-self.d]
         xpos = obs[0]

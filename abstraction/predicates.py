@@ -47,7 +47,7 @@ class ActionBit(Predicate):
         self.N          = N
         self.action_len = action_len
         assert(self.N < self.action_len)
-        self.action     = None
+        self.action     = 0
 
     def update_percept(self, obs, reward, info_ = None):
         pass
@@ -62,6 +62,9 @@ class ActionBit(Predicate):
     def reset(self):
         self.action = None
 
+    def __repr__(self) -> str:
+        return f"ActionBit({self.N})"
+
 
 class RandomBit(Predicate):
     
@@ -73,6 +76,8 @@ class RandomBit(Predicate):
             return 1
         return 0
 
+    def __repr__(self) -> str:
+        return f"RandomBit({self.p:.2f})"
     
 class GreaterThan(Predicate):
     def __init__(self, func, p, geq = True) -> None:
@@ -95,3 +100,9 @@ class GreaterThan(Predicate):
 
     def reset(self):
         self.func.reset()
+
+    def __repr__(self) -> str:
+        if self.geq:
+            return f">=({self.p})"
+        else:
+            return f"<({self.p})"

@@ -301,11 +301,12 @@ expert_cfg = AttrDict(
 gen_cfg = AttrDict(
     {
         "seed"              : 123,
-        "predicates"        : basic_taxi(env_cfg),
-        "n_samples"         : 500,
-        "model_size"        : 16,
-        "n_trees"           : 200,
-        "min_split"         : 0.05,
+        "predicates"        : init_taxi_predicates(env_cfg),
+        "n_samples"         : 25000,
+        "model_size"        : 10,
+        "n_trees"           : 250,
+        "min_split"         : 0.1,
+        "num_actions"       : env.num_actions,
         "expert_cfg"        : expert_cfg
     }
 )
@@ -313,25 +314,30 @@ gen_cfg = AttrDict(
 print(len(gen_cfg.predicates))
 
 ExpGenerator = ExpertGenerator(gen_cfg)
-
+p_obs = None
 obs, info_ = env.reset()
 ExpGenerator.get_state(None, obs, 0, info_)
-for t in range(1, 10000):
+for t in range(1, int(1e5)):
     start_time = datetime.now()
     action = np.random.choice(range(6))
     obs, reward, done, trunc, _ = env.step(action)
     ExpGenerator.get_state(action, obs, reward, info_)
-    ExpGenerator.update(reward)
+    ExpGenerator.update(action, reward)
+
+    # print(f"{p_obs}, {action} -> {reward}")
+    # input("c..")
 
     delta = datetime.now() - start_time
     # print(f"time: {delta}")
 
-    if (t % 500) == 0:
+    if (t % 5000) == 0:
+        print(t)
         start_t = datetime.now()
         ExpGenerator.generate_models(1)
         delta_t = datetime.now() - start_t
         print(f"model generation time: {delta_t}")
-        input("c..")
+
+    p_obs = obs
 
 # run_cfg = AttrDict(
 #     {

@@ -12,37 +12,44 @@ from abstraction.rps_predicates import *
 from abstraction.taxi_predicates import *
 
 from environments.rps import aRock, aScissors, aPaper, RPS
-
+from environments.custom_taxi import CustomTaxi
 
 def init_epidemic_predicates():
     pass
 
 
 def init_taxi_predicates(env_cfg):
-    predicates = [PassengerPickedUp(), XPosEven(), YPosEven()]
+    env = CustomTaxi(env_cfg)
+
+    action_len = int(np.ceil(np.log2(env.num_actions)))
+    predicates = [ActionBit(i, action_len) for i in range(action_len)]
+
+    predicates += [PassengerPickedUp(), XPosEven(), YPosEven()]
 
     nlocs = len(env_cfg.locs)
 
     for n in range(int(np.ceil(np.log2(nlocs)))):
-        predicates += [PassengerPosition(nlocs, n), DestinationPosition(nlocs, n)]
+        predicates += [PassengerPosition(nlocs+1, n), DestinationPosition(nlocs, n)]
     
     x = env_cfg.nrows; y = env_cfg.ncols
     for N in range(int(np.ceil(np.log2(x))) + int(np.ceil(np.log2(y)))):
         predicates += [TaxiPosition(x, y, N)]
-        for d in range(2, 20):
-            predicates += [TaxiPosition_N(x, y, d, N)]
+        # for d in range(2, 20):
+        #     predicates += [TaxiPosition_N(x, y, d, N)]
 
     for n in range(4):
         predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
 
     pred_list = []
-    for pred in predicates:
-        for p in np.arange(0.3, 0.6, 0.05):
-            pred_list += [NoisedPredicate(copy.deepcopy(pred), p)]
+    # for pred in predicates:
+    #     for p in np.arange(0.3, 0.6, 0.05):
+    #         pred_list += [NoisedPredicate(copy.deepcopy(pred), p)]
     
     predicates += pred_list
-    predicates += [RandomBit(np.random.uniform(0.3, 0.8)) for i in range(1000)]
+    predicates += [RandomBit() for i in range(100)]
 
+    print(len(predicates))
+    input("c..")
     return predicates
 
 def init_heist_predicates():
@@ -76,20 +83,24 @@ def init_rps_predicates(env_cfg):
     return predicates
 
 def basic_taxi(env_cfg):
-    predicates = [PassengerPickedUp()]
+    env = CustomTaxi(env_cfg)
+    # action_len = int(np.ceil(np.log2(env.num_actions)))
+    # predicates = [ActionBit(i, action_len) for i in range(action_len)]
+
+    predicates = [] # [PassengerPickedUp()]
     
-    nlocs = len(env_cfg.locs)
-    for n in range(int(np.ceil(np.log2(nlocs)))):
-        predicates += [PassengerPosition(nlocs+1, n), DestinationPosition(nlocs, n)]
+    # nlocs = len(env_cfg.locs)
+    # for n in range(int(np.ceil(np.log2(nlocs)))):
+    #     predicates += [PassengerPosition(nlocs+1, n), DestinationPosition(nlocs, n)]
     
     x = env_cfg.nrows; y = env_cfg.ncols
     for N in range(int(np.ceil(np.log2(x))) + int(np.ceil(np.log2(y)))):
         predicates += [TaxiPosition(x, y, N)]
     
-    for n in range(4):
-        predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
+    # for n in range(4):
+    #     predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
 
-    random.shuffle(predicates)
+    # random.shuffle(predicates)
     return predicates
 
 def basic_rps(env_cfg):
