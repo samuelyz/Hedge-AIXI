@@ -115,6 +115,8 @@ class PhiCTWContextTree
 
         void clear(void);
 
+        void freeMemory(void);
+
         size_t depth(void) const;
 
         double logBlockProbability(void);
@@ -198,6 +200,8 @@ class PhiBinCTWContextTree
         void printContexts(void);
 
         void clear(void);
+
+        void freeMemory(void);
 
         size_t depth(void) const;
 

@@ -7,8 +7,8 @@ class PassengerPickedUp(Predicate):
     def __init__(self) -> None:
         self.observation = None
 
-    def get_percept(self, obs, reward, info_ = None):
-        self.obs = obs
+    def update_percept(self, obs, reward, info_ = None):
+        self.observation = obs
 
     def evaluate(self):
         if self.observation[2] == 4:
@@ -95,7 +95,7 @@ class TaxiPosition_N(Predicate):
         self.d           = d
         self.history     = []
 
-    def get_percept(self, obs, reward, info_ = None):
+    def update_percept(self, obs, reward, info_ = None):
         self.history += [obs]
 
         if len(self.history) > self.d + 10:
@@ -119,7 +119,7 @@ class XPosEven(Predicate):
     def __init__(self):
         self.observation = None
 
-    def get_percept(self, obs, reward, info_ = None):
+    def update_percept(self, obs, reward, info_ = None):
         self.observation = obs
 
     def evaluate(self):

@@ -8,7 +8,8 @@ import numpy as np
 class Agent:
     
     def __init__(self, cfg) -> None:
-        self.rng            = np.random.default_rng(cfg.seed)
+        seed                = cfg.get("seed", 123)
+        self.rng            = np.random.default_rng(seed)
         self.num_actions    = cfg.num_actions
         self.total_reward   = 0
         self.age            = 0
@@ -41,7 +42,7 @@ class Agent:
         pass
 
     def info(self):
-        pass
+        return ""
 
     def mean_reward(self):
         return self.total_reward / self.age
@@ -57,11 +58,6 @@ class PhiAgent(Agent):
         # Performance variables
         self.model           = None
         self.Abstraction     = cfg.Abstraction # Abstraction module
-
-
-    def decode_action(self, action):
-        return self.Abstraction.get_action(action)
-
 
     def reset(self):
         self.explored       = False

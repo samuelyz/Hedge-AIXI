@@ -18,10 +18,10 @@ class PhiAIXI(PhiAgent):
         super().__init__(cfg)
 
         self.reward_symbols  = None
-        self.reward_len      = cfg.reward_bits
         self.action_len      = int(np.ceil(np.log2(self.num_actions)))
         self.state_len       = self.Abstraction.state_length()
-        self.reward_enum_map = {v:k for k,v in enumerate(cfg.rewards)}
+        self.reward_len      = cfg.reward_bits
+        self.min_reward      = cfg.min_reward
         self.max_reward      = cfg.max_reward
         self.prev_state      = list(np.random.randint(2, size=(self.state_len)))
 
@@ -30,12 +30,16 @@ class PhiAIXI(PhiAgent):
         self.discount        = cfg.discount
         self.use_discount    = cfg.use_discount
         self.explore_rate    = cfg.explore_rate
+        self.explore_decay   = cfg.explore_decay
+        self.base_rate       = cfg.base_rate
         self.explore_bias    = cfg.explore_bias
         self.mc_sims         = cfg.mc_sims
         self.n_threads       = cfg.n_threads
 
         # Model
-        self.model = init_Cy_AIXI([x for x in range(np.power(2, self.reward_len))],
+
+        # NOTE: max_reward here is not used in cpp
+        self.model = MC_AIXI_PCTW([x for x in range(np.power(2, self.reward_len))],
                                   cfg.n_threads,
                                   self.horizon,
                                   self.discount,
@@ -50,9 +54,9 @@ class PhiAIXI(PhiAgent):
                                 )
 
     def encode_reward(self, reward):
-        r_encoding = self.reward_enum_map[reward]
+        bracket = (self.max_reward - self.min_reward + 1) / np.power(2, self.reward_len)
+        r_encoding = int((reward - self.min_reward) / bracket)
         return util.encode(r_encoding, self.reward_len)
-
 
     def get_state(self, action, obs, reward, info_):
         if action != None:
@@ -61,16 +65,26 @@ class PhiAIXI(PhiAgent):
         self.Abstraction.update_percept(obs, reward, info_)
         return self.Abstraction.get_state()
         
-    def model_update(self, action, state, reward):
+    def model_update(self, state, action, next_state, reward):
         reward_symbols = self.encode_reward(reward)
         action_symbols = util.encode(action, self.action_len)
 
-        self.model.updateContext(self.prev_state + action_symbols)
-        self.model.update(state + reward_symbols)
+        self.model.updateContext(state + action_symbols)
+        self.model.update(next_state + reward_symbols)
 
-        self.prev_state    = state
         self.total_reward += reward
-        self.age          += 1
+        self.age          += 1 
+
+    # def model_update(self, action, state, reward):
+    #     reward_symbols = self.encode_reward(reward)
+    #     action_symbols = util.encode(action, self.action_len)
+
+    #     self.model.updateContext(self.prev_state + action_symbols)
+    #     self.model.update(state + reward_symbols)
+
+    #     self.prev_state    = state
+    #     self.total_reward += reward
+    #     self.age          += 1
 
     def policy(self, state):
         if self.rng.random() < self.explore_rate:
@@ -82,22 +96,32 @@ class PhiAIXI(PhiAgent):
 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
 
-        return self.decode_action(action)
+        return action
 
-    def predict(self, action, state, reward):
+    def predict(self, state, action, next_state, reward):
         reward_symbols = self.encode_reward(reward)
         action_symbols = util.encode(action, self.action_len)
 
         # Set the context.
-        self.model.updateContext(self.prev_state + action_symbols)
-        return self.model.predict(state + reward_symbols)[0]
+        self.model.updateContext(state + action_symbols)
+        return self.model.predict(next_state + reward_symbols)[0]
+
+    # def predict(self, action, state, reward):
+    #     reward_symbols = self.encode_reward(reward)
+    #     action_symbols = util.encode(action, self.action_len)
+
+    #     # Set the context.
+    #     self.model.updateContext(self.prev_state + action_symbols)
+    #     return self.model.predict(state + reward_symbols)[0]
 
     def getQ(self, state):
         return self.model.allQ(state)
 
     def info(self):
-        pass
+        return ""
 
-    # TODO
     def reset(self):
-        pass
+        self.Abstraction.reset()
+
+    def free_memory(self):
+        self.model.freeMemory()

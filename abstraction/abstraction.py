@@ -11,10 +11,7 @@ sys.path.insert(0, PROJECT_ROOT)
 class Abstraction:
 
     def __init__(self,cfg):
-        self.actions                = cfg.actions
-        self.num_actions            = len(self.actions)
-        self.state                  = None
-        self.predicates             = cfg.predicates
+        self.predicates = cfg.predicates
 
     def update_percept(self, obs, reward, info_ = None):
         for p in self.predicates:

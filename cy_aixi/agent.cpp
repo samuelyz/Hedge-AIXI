@@ -416,8 +416,11 @@ void Agent::decodeState(std::vector<symbol_t> &percept, std::vector<symbol_t> &s
 
 void Agent::freeMemory(void)
 {
-    reward_ctw->clear();
-    state_ctw->clear();
+    reward_ctw->freeMemory();
+    state_ctw->freeMemory();
+
+    delete reward_ctw;
+    delete state_ctw;
 }
 
 

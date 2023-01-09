@@ -459,6 +459,13 @@ void PhiCTWContextTree::clear(void){
     root = new (m_ctnode_pool.malloc()) CTNode();
 }
 
+void PhiCTWContextTree::freeMemory(void){
+    context_t().swap(current_context);
+    std::deque<context_t>().swap(contexts);
+    std::deque<CTNode *>().swap(context_nodes);
+    deleteCT(root);
+}
+
 
 size_t PhiCTWContextTree::depth(void) const {
     return m_depth;
@@ -697,6 +704,12 @@ void PhiBinCTWContextTree::revertMany(std::vector<std::vector<symbol_t>> revertL
 void PhiBinCTWContextTree::clear(void){
     for (size_t i = 0; i < num_factors; i++){
         m_cts[i].clear();
+    }
+}
+
+void PhiBinCTWContextTree::freeMemory(void){
+    for (size_t i = 0; i < num_factors; i++){
+        m_cts[i].freeMemory();
     }
 }
 

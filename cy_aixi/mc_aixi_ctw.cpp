@@ -150,6 +150,8 @@ void MC_AIXI_CTW::freeMemory(void) const
         a.freeMemory();
     }
     mcts->freeMemory();
+
+    delete mcts;
 }
 
 

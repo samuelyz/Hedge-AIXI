@@ -1,3 +1,4 @@
+import sys
 import math
 import random
 import numpy as np
@@ -34,37 +35,45 @@ class SEIR(gym.Env):
     def __init__(self, cfg = None) -> None:
         super().__init__()
 
+        assert(cfg.num_actions % 2 == 1)
+
         # Config settings
         assert(cfg)
-        self.num_actions        = cfg.n_actions
-        assert(self.num_actions % 2 == 1), "number of actions must be odd (1 extra DoNothing action)."
+        self.num_actions        = cfg.num_actions
         self.num_Q              = int((self.num_actions - 1) / 2)
 
-        assert(cfg.g_file.endswith('npz')), 'adj. matrix file must be .npz extension'
-        container = np.load(cfg.g_file, allow_pickle = True)
-        dat = [container[x].item() for x in container.files]
-        self.A                  = dat[0]
-        
+        self.A                  = cfg.adj_matrix
+        self.nodes              = cfg.nodes # bc nodes.
+
         self.episode_length     = cfg.episode_length
         self.t_params           = cfg.transition_parameters
-        self.o_params           = cfg.obs_parameters
+        self.o_params           = cfg.observation_parameters
         self.init_infectious    = cfg.init_infectious
         self.w                  = cfg.weighting
         self.N                  = self.A.shape[0]
-        self.resistance_levels  = [1.0] + cfg.resistance_levels
-
+        self.Q_cost             = cfg.quarantine_cost
+        self.V_cost             = cfg.vaccinate_cost
+        self.resistance_levels  = cfg.resistance_levels
         self.action_space       = spaces.Discrete(self.num_actions)
         self.observation_space  = spaces.MultiDiscrete(np.ones(self.N)* 4) # 4 valid states per node.
+        self.reward_space       = [-(self.w * self.N + self.N), 2.0 * self.N]
 
-        # ? Initialize. Do in reset()?
+        # Initialize
         self.state              = None
         self.resistance         = None
         self.action_map         = None
         self.t                  = None
-        # self.state              = self.init_state()
-        # self.resistance         = self.init_resistance()
-        # self.action_map         = self.init_actions(self.num_actions)
-        # self.t                  = 0
+
+
+    def reset(self):
+        self.state = self.init_state()
+        self.resistance = self.init_resistance()
+        self.action_map = self.init_actions()
+        self.t = 0
+        obs = self.generate_observation(self.state)
+
+        print(self.resistance)
+        return obs, None
 
 
     def step(self, action):
@@ -85,44 +94,37 @@ class SEIR(gym.Env):
 
         return obs, reward, done, trunc, None
 
-    def observation_dimensions(self):
-        return 4
-
-    def reset(self):
-        self.state = self.init_state()
-        self.resistance = self.init_resistance()
-        self.action_map = self.init_actions(self.num_actions)
-        self.t = 0
-        obs = self.generate_observation(self.state)
-        return obs, None
-    
-    def render(self):
-        pass
 
     def decode_action(self, a):
         return self.action_map[a]
+
 
     def display_action(self, a):
         action = self.decode_action(a)
         A = np.array([np.sum(action == aDoNothing), np.sum(action == aQuarantine)])
         return A / self.N
 
+
     def is_terminal(self, state):
         return (np.sum(state == sInfectious) + np.sum(state == sExposed)) == 0
+
 
     def generate_percept(self, state, action):
         obs = self.generate_observation(state)
         reward = self.generate_reward(state, action)
         return obs, reward
 
+
     def generate_reward(self, state, action):
         obs = self.generate_observation(state)
-        if not self.is_terminal(state):
-            a_cost = (np.sum(action == aQuarantine) + np.sum(action == aVaccinate)) / self.N
-            e_cost = (np.sum(obs == oPositive) + np.sum(obs == oNegative)) / self.N
-            return -(self.w * a_cost + (1-self.w)*e_cost)
-        else:
-            return 2.0
+
+        if self.is_terminal(state):
+            return 2.0 * self.N
+
+        a_cost = (np.sum(action == aQuarantine) * self.Q_cost + np.sum(action == aVaccinate) * self.V_cost)
+        e_cost = np.sum(obs == oPositive)
+        return -(self.w * e_cost + a_cost)
+
 
     def generate_observation(self, state):
         alpha, mu = self.o_params[:4], self.o_params[4:]
@@ -142,6 +144,7 @@ class SEIR(gym.Env):
 
         return obs
 
+
     def generate_actions(self, state):
         """
         Add quarantine of tested positive nodes to quarantine actions.
@@ -152,6 +155,7 @@ class SEIR(gym.Env):
             action = np.copy(self.action_map[i])
             action[p_ind] = aQuarantine
             self.action_map[i] = action
+
 
     def transition_state(self, action):
         beta, sigma, gamma, xi = self.t_params
@@ -199,7 +203,8 @@ class SEIR(gym.Env):
 
         return self.state
 
-    def init_actions(self, num_actions):
+
+    def init_actions(self):
         """
         Actions as subsets of best degree centrality nodes. 
         1 action reserved for doing nothing, the rest split evenly between 
@@ -207,16 +212,11 @@ class SEIR(gym.Env):
         """
 
         # NOTE: These are the DC nodes. This is different from previous implementation
-        G = nx.from_scipy_sparse_array(self.A)
-        d_centrality = sorted(nx.degree_centrality(G).items(),
-                             key = lambda x: x[1], reverse = True)
-        dc_nodes = [x[0] for x in d_centrality]
-
-        action_map = {}
+        action_map = {0: np.full(self.N, aDoNothing)}
         base_action = np.full(self.N, aDoNothing)
-        nodes = dc_nodes
+        nodes = self.nodes
 
-        count = 0
+        count = 1
         nA = self.num_Q
         for p in np.linspace(0, 1.0, nA):
             a = np.copy(base_action)
@@ -232,11 +232,14 @@ class SEIR(gym.Env):
 
         return action_map
 
+
     def init_state(self):
         return self.normal_state_init(self.init_infectious)
 
+
     def init_resistance(self):
-        self.resistance = np.ones(self.N).astype(np.float32)
+        return np.ones(self.N).astype(np.float32)
+
 
     def normal_state_init(self, n):
         state = np.zeros(self.N).astype(np.float32)
@@ -245,6 +248,13 @@ class SEIR(gym.Env):
             state[self.np_random.integers(0, high=self.N)] = sInfectious
         return state
 
+    def action_text(self, action):
+        action = self.decode_action(action)
+        A = np.array([np.sum(action == aDoNothing)/self.N, np.sum(action == aVaccinate), np.sum(action == aQuarantine)])
+        return f"({np.sum(action == aDoNothing)/self.N:.2f}, {np.sum(action == aVaccinate)/self.N:.2f}, {np.sum(action == aQuarantine)/self.N:.2f})"
+
+    def obs_text(self, obs):
+        return f"({np.sum(obs == oNegative):.2f}, {np.sum(obs == oPositive):.2f} {np.sum(obs == oUnknown):.2f})"
 
 
 def generate_SEIR_parameters(base_params, K):
@@ -261,3 +271,4 @@ def generate_SEIR_parameters(base_params, K):
 
     params = np.vstack([mu, params])
     return params
+

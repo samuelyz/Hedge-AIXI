@@ -32,7 +32,7 @@ class MultiplesJackpot(gym.Env):
         self.num_actions        = 2
         self.action_space       = spaces.Discrete(self.num_actions)
         self.observation_space  = spaces.Discrete(n=3, start=-1)
-        self.reward_space       = spaces.Discrete(n=3, start=-1)
+        self.reward_space       = [-1, 0, 10]
 
     def step(self, action):
         if action == aFold or self.t == 0:

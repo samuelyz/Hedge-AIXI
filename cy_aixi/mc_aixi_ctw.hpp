@@ -55,11 +55,3 @@ class MC_AIXI_CTW
 
 
 #endif
-
-
-/**
- * Arguments to remove
- * 
- * rewards
- * is_global
- */

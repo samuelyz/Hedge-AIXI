@@ -99,6 +99,10 @@ cdef class Cy_MC_AIXI_CTW:
     cdef double _averageQ(self):
         return self.aixi.averageQ()
 
+    cdef void _freeMemory(self):
+        self.aixi.freeMemory()
+
+
     # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
 
     def save(self, fname):
@@ -153,6 +157,9 @@ cdef class Cy_MC_AIXI_CTW:
     def averageQ(self):
         return self._averageQ()
 
+    def freeMemory(self):
+        self._freeMemory()
+
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
 
 def MC_AIXI_PCTW(rewards,
@@ -183,7 +190,7 @@ def MC_AIXI_PCTW(rewards,
 
     return CyAIXI
 
-def MC_AIXI_PCTW(sims, n, fname):
-    f_ = fname.encode('utf-8')
-    CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
-    return CyAIXI
+# def MC_AIXI_PCTW(sims, n, fname):
+#     f_ = fname.encode('utf-8')
+#     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
+#     return CyAIXI

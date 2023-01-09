@@ -32,9 +32,9 @@ def train(agent, env, cfg, display_ = False, log_ = True):
             action = agent.policy(state)
             obs, reward, done, trunc, _ = env.step(action)
             next_state = agent.get_state(action, obs, reward, info_)
-
-            percept_prob = agent.predict(action, next_state, reward)
-            next_state = agent.model_update(action, next_state, reward)
+            
+            percept_prob = agent.predict(state, action, next_state, reward)
+            agent.model_update(state, action, next_state, reward)
 
             rewards.append(reward)
             actions.append(action)
@@ -44,10 +44,11 @@ def train(agent, env, cfg, display_ = False, log_ = True):
                         env, percept_prob, action, obs, reward)
             if display_:
                 print(msg)
+
             if log_:
                 logging.info(msg)
 
-            if done or trunc:
+            if done or trunc or agent.age > cfg.steps:
                 break
 
             state = next_state
@@ -66,9 +67,9 @@ def log_msg(episode, t, done, start_time, agent, env, prob, action, obs, reward)
               f"Explored        = {agent.explored}\n" + \
               agent.info() + \
               f"Time            = {datetime.now() - start_time}\n" + \
-              f"Percept prob    = {prob}\n" + \
+              f"Percept prob    = {prob:.3f}\n" + \
               f"a_t             = {env.action_text(action)}\n" + \
               f"o_t+1           = {env.obs_text(obs)}\n" + \
-              f"r_t+1           = {reward}\n" + \
-              f"Mean avg reward = {agent.mean_reward()}\n--\n" 
+              f"r_t+1           = {reward:.2f}\n" + \
+              f"Mean avg reward = {agent.mean_reward():.2f}\n--\n" 
     return message

@@ -32,3 +32,4 @@ class IsMultiple(Predicate):
             return 1
         else:
             return 0
+

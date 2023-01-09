@@ -38,7 +38,7 @@ class EqualsReward(Predicate):
 class RPSAction(Predicate):
     def __init__(self, N) -> None:
         self.N = N
-        self.action = None
+        self.action = 0
         assert(self.N < 2)
 
     def update_action(self, action, info_=None):
@@ -49,4 +49,4 @@ class RPSAction(Predicate):
         return code[self.N]
 
     def reset(self):
-        self.action = None
+        self.action = 0

@@ -11,7 +11,12 @@ from environments.rps import RPS
 from environments.stop_heist import StopHeist
 from environments.custom_taxi import CustomTaxi
 from environments.jackpot import MultiplesJackpot
+
 from agents.random_agent import RandomAgent
+from agents.phi_aixi_agent import PhiAIXI
+
+from abstraction.initialize import *
+from abstraction.abstraction import Abstraction
 import train
 
 reward_len = 2
@@ -38,6 +43,35 @@ mc_sims = 10
 
 # env = RPS(env_cfg)
 
+# abs_cfg = AttrDict(
+#     {
+#         "predicates"    : basic_rps(env_cfg)
+#     }
+# )
+
+# agent_cfg = AttrDict(
+#     {
+#         "seed"          : 123,
+#         "num_actions"   : env.num_actions,
+#         "Abstraction"   : Abstraction(abs_cfg),
+#         "reward_bits"   : 2,
+#         "min_reward"    : min(env.reward_space),
+#         "max_reward"    : max(env.reward_space),
+#         "horizon"       : 10,
+#         "discount"      : 0.99,
+#         "use_discount"  : 0,
+#         "explore_rate"  : 0.999,
+#         "explore_decay" : 0.9999,
+#         "base_rate"     : 0.01,
+#         "explore_bias"  : 2,
+#         "mc_sims"       : 100,
+#         "n_threads"     : 1
+#     }
+# )
+
+# agent = PhiAIXI(agent_cfg)
+
+
 # ------------------------------------------------- #
 
 # Stop Heist
@@ -54,6 +88,34 @@ mc_sims = 10
 # )
 
 # env = StopHeist(env_cfg)
+
+# abs_cfg = AttrDict(
+#     {
+#         "predicates"    : basic_heist(env_cfg)
+#     }
+# )
+
+# agent_cfg = AttrDict(
+#     {
+#         "seed"          : 123,
+#         "num_actions"   : env.num_actions,
+#         "Abstraction"   : Abstraction(abs_cfg),
+#         "reward_bits"   : 5,
+#         "min_reward"    : min(env.reward_space),
+#         "max_reward"    : max(env.reward_space),
+#         "horizon"       : 10,
+#         "discount"      : 0.99,
+#         "use_discount"  : 0,
+#         "explore_rate"  : 0.999,
+#         "explore_decay" : 0.9999,
+#         "base_rate"     : 0.01,
+#         "explore_bias"  : 2,
+#         "mc_sims"       : 100,
+#         "n_threads"     : 5
+#     }
+# )
+
+# agent = PhiAIXI(agent_cfg)
 
 # ------------------------------------------------- #
 
@@ -77,29 +139,139 @@ mc_sims = 10
 
 # env = CustomTaxi(env_cfg)
 
+# abs_cfg = AttrDict(
+#     {
+#         "predicates"    : basic_taxi(env_cfg)
+#     }
+# )
+
+# agent_cfg = AttrDict(
+#     {
+#         "seed"          : 123,
+#         "num_actions"   : env.num_actions,
+#         "Abstraction"   : Abstraction(abs_cfg),
+#         "reward_bits"   : 5,
+#         "min_reward"    : min(env.reward_space),
+#         "max_reward"    : max(env.reward_space),
+#         "horizon"       : 10,
+#         "discount"      : 0.99,
+#         "use_discount"  : 0,
+#         "explore_rate"  : 0.999,
+#         "explore_decay" : 0.9999,
+#         "base_rate"     : 0.01,
+#         "explore_bias"  : 2,
+#         "mc_sims"       : 100,
+#         "n_threads"     : 10
+#     }
+# )
+
+# agent = PhiAIXI(agent_cfg)
+
+
 # ------------------------------------------------- #
 
 # Jackpot
 
+# env_cfg = AttrDict(
+#     {
+#         "episode_length": 5e4,
+#         "multiples": [7, 11, 13, 19, 23, 29, 47],
+#         "switch": False
+#     }
+# )
+
+# env = MultiplesJackpot(env_cfg)
+
+# abs_cfg = AttrDict(
+#     {
+#         "predicates"    : basic_jackpot(env_cfg)
+#     }
+# )
+
+# agent_cfg = AttrDict(
+#     {
+#         "seed"          : 123,
+#         "num_actions"   : env.num_actions,
+#         "Abstraction"   : Abstraction(abs_cfg),
+#         "reward_bits"   : 2,
+#         "min_reward"    : min(env.reward_space),
+#         "max_reward"    : max(env.reward_space),
+#         "horizon"       : 10,
+#         "discount"      : 0.99,
+#         "use_discount"  : 0,
+#         "explore_rate"  : 0.999,
+#         "explore_decay" : 0.9999,
+#         "base_rate"     : 0.01,
+#         "explore_bias"  : 2,
+#         "mc_sims"       : 100,
+#         "n_threads"     : 10
+#     }
+# )
+
+# agent = PhiAIXI(agent_cfg)
+
+# ------------------------------------------------- #
+
+# SEIR
+
+nodes_file = "environments/graphs/email-1k_bc_nodes.npy"
+g_file  = "environments/graphs/email-1k.npz"
+
+container   = np.load(g_file, allow_pickle = True)
+dat         = [container[x].item() for x in container.files]
+A           = dat[0]
+bc_nodes    = np.load(nodes_file)
+
 env_cfg = AttrDict(
     {
-        "episode_length": 5e4,
-        "multiples": [7, 11, 13, 19, 23, 29, 47],
-        "switch": False
+        "num_actions"           : 9,
+        "nodes"                 : bc_nodes,
+        "adj_matrix"            : A,
+        "N"                     : 1133,
+        "episode_length"        : 1000,
+        "transition_parameters" : [0.2, 0.3, 0.08, 0.01],
+        "observation_parameters": [0.1, 0.1, 0.8, 0.05, 0.1, 0.9, 0.9, 0.1],
+        "init_infectious"       : 3,
+        "weighting"             : 1,
+        "quarantine_cost"       : 1.0,
+        "vaccinate_cost"        : 0.5,
+        "resistance_levels"     : [1, 10, 20]
     }
 )
 
-env = MultiplesJackpot(env_cfg)
+env = SEIR(env_cfg)
 
+abs_cfg = AttrDict(
+    {
+        "predicates"    : basic_seir(env_cfg)
+    }
+)
 
 agent_cfg = AttrDict(
     {
-        "seed": 123,
-        "num_actions": env.num_actions
+        "seed"          : 123,
+        "num_actions"   : env.num_actions,
+        "Abstraction"   : Abstraction(abs_cfg),
+        "reward_bits"   : 2,
+        "min_reward"    : min(env.reward_space),
+        "max_reward"    : max(env.reward_space),
+        "horizon"       : 10,
+        "discount"      : 0.99,
+        "use_discount"  : 0,
+        "explore_rate"  : 0.999,
+        "explore_decay" : 0.9999,
+        "base_rate"     : 0.01,
+        "explore_bias"  : 2,
+        "mc_sims"       : 100,
+        "n_threads"     : 10
     }
 )
 
-agent = RandomAgent(agent_cfg)
+agent = PhiAIXI(agent_cfg)
+
+
+
+
 
 
 run_cfg = AttrDict(

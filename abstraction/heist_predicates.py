@@ -35,13 +35,13 @@ class SuffixObsCount():
     def update_percept(self, obs, reward, info_ = None):
         self.buffer.append(obs)
         if len(self.buffer) > self.N:
-            self.cache.pop(0)
+            self.buffer.pop(0)
 
     def update_action(self, action, info_ = None):
         pass
 
     def evaluate(self):
-        return np.sum(np.array(self.cache) == self.obs).astype(int)
+        return np.sum(np.array(self.buffer) == self.obs).astype(int)
 
     def reset(self):
         self.buffer = []

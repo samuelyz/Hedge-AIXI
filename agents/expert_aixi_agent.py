@@ -55,10 +55,13 @@ class HedgeAIXI(Agent):
         self.log_weights = self.log_weights + (-self.eta * l_t)
         self.LL_t = self.LL_t + L_t
 
-        # Activate/De-activate experts
+        # Activate/Deactivate experts
         if (self.age % self.update_t) == 0:
             k = np.argmin(self.log_weights)
-            self.models[k].free_memory()
+            # Free memory
+            self.models[k].free_memory(); del self.models[k]
+            
+            # Update with new.
             self.models[k] = self.model_generator.generate_model()
             s = self.models[k].get_state(None, self.obs, self.reward)
             state[k] = s

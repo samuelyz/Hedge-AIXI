@@ -37,7 +37,6 @@ class CustomTaxi(gym.Env):
     def __init__(self, cfg) -> None:
         super().__init__()
 
-        self.reward_set         = cfg.reward_set
         self.nrows              = cfg.nrows
         self.ncols              = cfg.ncols
         num_states              = cfg.nstates
@@ -47,6 +46,7 @@ class CustomTaxi(gym.Env):
         self.map                = process_map(cfg.map)
         self.num_actions        = 6
         self.action_space       = spaces.Discrete(self.num_actions)
+        self.reward_space       = cfg.reward_set
         
         max_row = self.nrows - 1
         max_col = self.ncols - 1
@@ -76,7 +76,7 @@ class CustomTaxi(gym.Env):
                                         action in range(self.num_actions)}
 
                             new_row, new_col, new_pass_idx = row, col, pass_idx
-                            reward = self.reward_set[1]
+                            reward = self.reward_space[1]
                             done = False
                             taxi_loc = (row, col)
 
@@ -92,16 +92,16 @@ class CustomTaxi(gym.Env):
                                 if pass_idx < nlocs and taxi_loc == self.locs[pass_idx]:
                                     new_pass_idx = nlocs
                                 else:
-                                    reward = self.reward_set[0]
+                                    reward = self.reward_space[0]
                             elif action == 5:
                                 if (taxi_loc == locs[dest_idx]) and pass_idx == nlocs:
                                     new_pass_idx = dest_idx
                                     done = True
-                                    reward = self.reward_set[2]
+                                    reward = self.reward_space[2]
                                 elif (taxi_loc in self.locs) and pass_idx == nlocs:
                                     new_pass_idx = self.locs.index(taxi_loc)
                                 else:
-                                    reward = self.reward_set[0]
+                                    reward = self.reward_space[0]
                             new_state = (
                                 new_row, new_col, new_pass_idx, dest_idx
                             )
@@ -126,7 +126,7 @@ class CustomTaxi(gym.Env):
     def reset(self):
         s0 = categorical_sample(self.init_state_distrib, self.np_random)
         self.obs = self.decode(s0)
-        self.reward = self.reward_set[1]
+        self.reward = self.reward_space[1]
         self.action = None
         return self.obs, None
 
