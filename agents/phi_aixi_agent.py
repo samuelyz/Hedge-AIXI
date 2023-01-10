@@ -6,9 +6,11 @@ sys.path.insert(0, PROJECT_ROOT)
 import numpy as np
 import util
 
+from util import __DEBUG__
 from agents.agent import PhiAgent
 from cy_aixi.MC_AIXI_CTW_Cy import *
 
+__SUB_DEBUG__ = True
 
 class PhiAIXI(PhiAgent):
     """
@@ -37,6 +39,12 @@ class PhiAIXI(PhiAgent):
         self.n_threads       = cfg.n_threads
 
         # Model
+        if __SUB_DEBUG__:
+            print("Model features:")
+            for pred in self.Abstraction.predicates:
+                print(pred)
+            print("--")
+            input("p..")
 
         # NOTE: max_reward here is not used in cpp
         self.model = MC_AIXI_PCTW([x for x in range(np.power(2, self.reward_len))],
@@ -53,18 +61,21 @@ class PhiAIXI(PhiAgent):
                                   self.mc_sims
                                 )
 
+
     def encode_reward(self, reward):
         bracket = (self.max_reward - self.min_reward + 1) / np.power(2, self.reward_len)
         r_encoding = int((reward - self.min_reward) / bracket)
         return util.encode(r_encoding, self.reward_len)
 
-    def get_state(self, action, obs, reward, info_):
+
+    def get_state(self, action, obs, reward, info_ = None):
         if action != None:
             self.Abstraction.update_action(action)
 
         self.Abstraction.update_percept(obs, reward, info_)
         return self.Abstraction.get_state()
-        
+
+
     def model_update(self, state, action, next_state, reward):
         reward_symbols = self.encode_reward(reward)
         action_symbols = util.encode(action, self.action_len)
@@ -75,16 +86,10 @@ class PhiAIXI(PhiAgent):
         self.total_reward += reward
         self.age          += 1 
 
-    # def model_update(self, action, state, reward):
-    #     reward_symbols = self.encode_reward(reward)
-    #     action_symbols = util.encode(action, self.action_len)
 
-    #     self.model.updateContext(self.prev_state + action_symbols)
-    #     self.model.update(state + reward_symbols)
+    def search(self, state):
+        self.model.search(state, self.n_threads, 0)
 
-    #     self.prev_state    = state
-    #     self.total_reward += reward
-    #     self.age          += 1
 
     def policy(self, state):
         if self.rng.random() < self.explore_rate:
@@ -98,30 +103,28 @@ class PhiAIXI(PhiAgent):
 
         return action
 
+
     def predict(self, state, action, next_state, reward):
         reward_symbols = self.encode_reward(reward)
         action_symbols = util.encode(action, self.action_len)
 
         # Set the context.
         self.model.updateContext(state + action_symbols)
-        return self.model.predict(next_state + reward_symbols)[0]
+        p = self.model.predict(next_state + reward_symbols)[0]
+        return p
 
-    # def predict(self, action, state, reward):
-    #     reward_symbols = self.encode_reward(reward)
-    #     action_symbols = util.encode(action, self.action_len)
-
-    #     # Set the context.
-    #     self.model.updateContext(self.prev_state + action_symbols)
-    #     return self.model.predict(state + reward_symbols)[0]
 
     def getQ(self, state):
         return self.model.allQ(state)
 
+
     def info(self):
         return ""
 
+
     def reset(self):
         self.Abstraction.reset()
+
 
     def free_memory(self):
         self.model.freeMemory()

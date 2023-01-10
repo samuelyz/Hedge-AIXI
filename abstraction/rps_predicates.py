@@ -19,6 +19,9 @@ class EqualsObs(Predicate):
     def reset(self):
         self.reward      = None
 
+    def __repr__(self) -> str:
+        return f"EqualsObs{self.Obs}"
+
 
 class EqualsReward(Predicate):
     def __init__(self, R) -> None:
@@ -33,6 +36,9 @@ class EqualsReward(Predicate):
 
     def reset(self):
         self.reward = None
+
+    def __repr__(self) -> str:
+        return f"EqualsReward{self.R}"
     
 
 class RPSAction(Predicate):
@@ -50,3 +56,6 @@ class RPSAction(Predicate):
 
     def reset(self):
         self.action = 0
+
+    def __repr__(self) -> str:
+        return f"RPSAction_{self.N}"

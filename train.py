@@ -4,10 +4,12 @@ import logging
 import os
 import pandas as pd
 import numpy as np
-from datetime import datetime
+import itertools
 
+from datetime import datetime
 from attrdict import AttrDict
 from itertools import count
+
 
 
 def train(agent, env, cfg, display_ = False, log_ = True):
@@ -68,7 +70,7 @@ def log_msg(episode, t, done, start_time, agent, env, prob, action, obs, reward)
               agent.info() + \
               f"Time            = {datetime.now() - start_time}\n" + \
               f"Percept prob    = {prob:.3f}\n" + \
-              f"a_t             = {env.action_text(action)}\n" + \
+              f"a_t             = {action, env.action_text(action)}\n" + \
               f"o_t+1           = {env.obs_text(obs)}\n" + \
               f"r_t+1           = {reward:.2f}\n" + \
               f"Mean avg reward = {agent.mean_reward():.2f}\n--\n" 

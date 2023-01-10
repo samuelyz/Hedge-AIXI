@@ -527,8 +527,8 @@ action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
             double noise = m_gen() * 0.00001;
 
             reward_t exp = n->expectation() + noise;
-            Q_values.push_back(exp);
-            Q_values.push_back(n->visits());
+            Q_values.push_back(exp / n->visits());
+            // Q_values.push_back(n->visits());
 
             if (exp > best_exp)
             {
@@ -536,6 +536,10 @@ action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
                 best_action = a;
                 found = true;
             }
+        }
+        else
+        {
+            Q_values.push_back(0.0);
         }
     }
 

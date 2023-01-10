@@ -5,10 +5,9 @@ sys.path.insert(0, PROJECT_ROOT)
 
 import numpy as np
 import util
-from util import exp_normalize
+from util import exp_normalize, __DEBUG__
 
 from agents.agent import Agent
-
 
 
 class HedgeAIXI(Agent):
@@ -23,10 +22,16 @@ class HedgeAIXI(Agent):
         self.n_models           = cfg.get('n_models', 10)
         self.eta                = cfg.get('eta', 1)
         self.update_t           = cfg.get('update_t', 1000)
+
+        self.explore_rate       = cfg.explore_rate
+        self.explore_decay      = cfg.explore_decay
+        self.base_rate          = cfg.base_rate
+
         self.LL_t               = 0.0 # log learner loss
 
         # Setup
         self.models             = self.model_generator.initialise(self.n_models) #dict type
+
         self.M                  = len(self.models)
         self.log_weights        = np.zeros(self.M)
         self.p_t                = np.zeros(self.M)
@@ -39,7 +44,7 @@ class HedgeAIXI(Agent):
         self.model_generator.get_state(action, obs, reward, info_)
 
         # Get state from each expert.
-        states = [m.get_state(action, obs, reward, info_) for m in self.models]
+        states = [m.get_state(action, obs, reward, info_) for m in self.models.values()]
         
         self.obs = obs
         self.reward = reward
@@ -60,23 +65,31 @@ class HedgeAIXI(Agent):
         self.log_weights = self.log_weights + (-self.eta * l_t)
         self.LL_t = self.LL_t + L_t
 
+        if __DEBUG__:
+            with np.printoptions(precision=2):
+                print(f"p           : {p}")
+                print(f"bayes p     : {bayes_p:.2f}")
+                print(f"loss        : {l_t}")
+                print(f"log weights : {self.log_weights}")
+                print(f"log L_t     : {self.LL_t:.2f}")
+            input("l..")
+
         # Activate/Deactivate experts
         if self.age > 0 and (self.age % self.update_t) == 0:
             k = np.argmin(self.log_weights)
             # Free memory
-            self.models[k].free_memory(); del self.models[k]
+            del self.models[k] #self.models[k].free_memory(); 
             
             # Update with new model
-            self.models[k] = self.model_generator.generate_models(1)
+            self.models[k] = self.model_generator.generate_models(1)[0]
             s = self.models[k].get_state(None, self.obs, self.reward)
             next_state[k] = s
             self.log_weights[k] = - self.eta * self.LL_t
 
-        # Update models.
         for i in range(self.M):
             self.models[i].model_update(state[i], action, next_state[i], reward)
 
-        self.model_generator.update(reward)
+        self.model_generator.update()
 
         self.total_reward += reward
         self.age += 1
@@ -91,30 +104,46 @@ class HedgeAIXI(Agent):
             # Perform MCTS
             for i in range(self.M):
                 m = self.models[i]
-                m.search(state[i], self.n_threads, 0)
+                m.search(state[i])
 
             # Get Q(s, .) for each model
             Q = np.array([self.models[i].getQ(state[i]) for i in range(self.M)])
-            assert(Q.shape == (self.M, self.num_actions))
+
+            if __DEBUG__:
+                with np.printoptions(precision=2):
+                    print("Q values:")
+                    for i in range(len(Q)):
+                        print(Q[i])
+                input("q..")
+
+            assert(Q.shape == (self.M, self.num_actions)), f"{Q.shape} vs. {((self.M, self.num_actions))}"
             
             # Formulate mixture Q function and pick best.
             bayes_Q = exp_normalize(self.log_weights).dot(Q)
+
+            if __DEBUG__:
+                with np.printoptions(precision=2):
+                    print(f"BayesQ: {bayes_Q}")
+                input("bq..")
             action = np.argmax(bayes_Q)
+
+        self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
 
         return action
 
-    def predict(self, action, state, reward):
-        p = np.array([m.predict(action, state, reward) for m in self.models])
+    def predict(self, state, action, next_state, reward):
+        p = []
+        for i in range(self.M):
+            p += [self.models[i].predict(state[i], action, next_state[i], reward)]
+        p = np.array(p)
+
         return exp_normalize(self.log_weights).dot(p)
 
     def compute_loss(self, aP):
-        pass
-
-
+        return -np.log(aP)
 
 
 # TODO: MarkovHedgePhiAIXI for non-stationary environments.
-
 class MarkovHedgeAIXI(Agent):
     pass
 

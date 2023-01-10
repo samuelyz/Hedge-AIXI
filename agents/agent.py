@@ -25,7 +25,7 @@ class Agent:
     def get_state(self, action, obs, reward, info_ = None):
         pass
 
-    def model_update(self, action, state, reward):
+    def model_update(self, state, action, next_state, reward):
         pass
 
     def policy(self, state):
@@ -35,7 +35,7 @@ class Agent:
         a = self.rng.integers(0, self.num_actions)
         return a
 
-    def predict(self, action, state, reward):
+    def predict(self, state, action, next_state, reward):
         pass
 
     def reset(self):

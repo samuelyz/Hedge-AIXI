@@ -19,6 +19,14 @@ class Predicate():
     def reset(self):
         pass
 
+class DummyBit(Predicate):
+    
+    def __init__(self) -> None:
+        super().__init__()
+
+    def evaluate(self):
+        return 0
+
 
 class NoisedPredicate(Predicate):
 

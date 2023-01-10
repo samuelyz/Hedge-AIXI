@@ -6,15 +6,20 @@ from multiprocessing import Pool
 from attrdict import AttrDict
 from sklearn.ensemble import RandomForestClassifier
 
-import util
-from agents.phi_aixi_agent import PhiAgent
+
+from agents.phi_aixi_agent import PhiAIXI
 from abstraction.abstraction import Abstraction
+from abstraction.predicates import *
+from abstraction.rps_predicates import *
 
 def feature_update_percept(feature, obs, reward, info_ = None):
     feature.update_percept(obs, reward, info_)
 
 def feature_update_action(feature, action, info_ = None):
     feature.update_action(action, info_)
+
+
+__SUB_DEBUG__ = True
 
 
 class FeatureHolder:
@@ -67,61 +72,107 @@ class ExpertGenerator:
         self.next_state = state
         return state
 
-    def update(self, action, reward):
+    def update(self):
         self.X.append(self.prev_state)
         self.Y.append(self.reward)
-        # print(f"{self.prev_state}, {self.action} -> {self.reward}")
+
+        print(f"{self.prev_state[3:]} -> {self.reward}")
 
     def initialise(self, K):
-        return self.generate_models(K)
+        return {k:v for k, v in enumerate(self.generate_models(K))}
  
     def generate_models(self, n):
+        if len(self.X) == 0:
+            features = self.feature_holder.features
+            models = []
+            for i in range(n):
+                indices = np.random.choice(range(len(features)),
+                                           size = self.model_size,
+                                           replace = False)
+                preds = [features[x] for x in indices]
 
-        clf_ = RandomForestClassifier(random_state = self.seed,
-                                      n_estimators = self.n_trees,
-                                      min_samples_split = self.min_split,
-                                      criterion = "entropy")
+                abs_cfg                   = AttrDict({"predicates": copy.deepcopy(preds)})
+                expert_cfg                = copy.deepcopy(self.expert_cfg)
+                expert_cfg["seed"]        = self.seed
+                expert_cfg["Abstraction"] = Abstraction(abs_cfg)
 
-        clf_.fit(self.X, self.Y)
-        w = clf_.feature_importances_ / np.sum(clf_.feature_importances_)
+                models.append(PhiAIXI(expert_cfg))
 
-        feature_weights = []
-        features = self.feature_holder.features
-        for i in range(len(features)):
-            feature_weights.append((features[i], w[i]))
+            return models
 
-        models = []
+        else:
+            clf_ = RandomForestClassifier(random_state = self.seed,
+                                        n_estimators = self.n_trees,
+                                        # min_samples_split = self.min_split,
+                                        max_depth=4,
+                                        criterion = "entropy")
 
-        for i in range(n):
-            try:
-                size_ = int(min(np.sum(w > 0), self.model_size))
-                bag_ = np.random.choice(range(len(feature_weights)),
-                                           size=size_,
-                                           p=w,
-                                           replace=False)
-            except Exception as e:
-                print(w)
-                raise(e)
+            clf_.fit(self.X, self.Y)
+            w = clf_.feature_importances_ / np.sum(clf_.feature_importances_)
 
-            sample_ = [feature_weights[k] for k in bag_]
-            sample_ = sorted(sample_, key=lambda x:x[1], reverse=True)
-            preds = [x[0] for x in sample_]
-            print("Preds:")
-            for x in sample_:
-                print(f"{x[0]}, {x[1]:.2f}")
-            input("c..")
+            feature_weights = []
+            features = self.feature_holder.features
+            for i in range(len(features)):
+                feature_weights.append((features[i], w[i]))
 
-            abs_cfg                   = AttrDict({"predicates": preds})
-            expert_cfg                = copy.deepcopy(self.expert_cfg)
-            expert_cfg["seed"]        = self.seed
-            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+            if __SUB_DEBUG__:
+                fw = sorted(feature_weights, key=lambda x:x[1], reverse=True)
+                for f in fw:
+                    print(f)
+                input("eg..")
 
-            models.append(PhiAgent(expert_cfg))
+            models = []
 
-        self.clear()
+            for i in range(n):
+                try:
+                    size_ = int(min(np.sum(w > 0), self.model_size))
+                    bag_ = np.random.choice(range(len(feature_weights)),
+                                            size=size_,
+                                            p=w,
+                                            replace=False)
+                except Exception as e:
+                    print(w)
+                    raise(e)
 
-        return models
+                sample_ = [feature_weights[k] for k in bag_]
+                sample_ = sorted(sample_, key=lambda x:x[1], reverse=True)
+                preds = [x[0] for x in sample_]
+
+                abs_cfg                   = AttrDict({"predicates": preds})
+                expert_cfg                = copy.deepcopy(self.expert_cfg)
+                expert_cfg["seed"]        = self.seed
+                expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+
+                models.append(PhiAIXI(expert_cfg))
+
+            self.clear()
+
+            return models
 
     def clear(self):
-        self.X = []
-        self.Y = []
+        if len(self.X) >= self.n_samples:
+            self.X = []
+            self.Y = []
+
+
+def initialize_expert_generator(ExpGenerator, env, gen_cfg, random_ = False):
+    if random_:
+        return ExpGenerator
+    else:
+        p_obs = None
+        p_reward = None
+        obs, info_ = env.reset()
+        ExpGenerator.get_state(None, obs, 0, info_)
+        for t in range(1, gen_cfg.n_samples):
+            action = np.random.choice(env.num_actions)
+            obs, reward, done, trunc, _ = env.step(action)
+            ExpGenerator.get_state(action, obs, reward, info_)
+            ExpGenerator.update()
+
+            print(f"[{p_obs}, {p_reward}], {action}    -> {reward}, {obs}")
+            input("c..")
+
+            p_obs = obs
+            p_reward = reward
+
+    return ExpGenerator

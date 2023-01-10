@@ -1,0 +1,110 @@
+import sys
+
+from attrdict import AttrDict
+
+from agents.expert_aixi_agent import HedgeAIXI, MarkovHedgeAIXI
+from agents.phi_aixi_agent import PhiAIXI
+from agents.phi_utree_agent import Phi_UTree
+from agents.random_agent import RandomAgent
+from agents.expert_generator import *
+
+def generate_agent(agent_name, env, predicates):
+    if agent_name == "HedgeAIXI":
+        expert_cfg = AttrDict(
+            {
+                "seed"          : 123,
+                "num_actions"   : env.num_actions,
+                "Abstraction"   : None,
+                "reward_bits"   : 2,
+                "min_reward"    : min(env.reward_space),
+                "max_reward"    : max(env.reward_space),
+                "horizon"       : 10,
+                "discount"      : 0.99,
+                "use_discount"  : 0,
+                "explore_rate"  : 0.999,
+                "explore_decay" : 0.9999,
+                "base_rate"     : 0.01,
+                "explore_bias"  : 2,
+                "mc_sims"       : 100,
+                "n_threads"     : 10
+            }
+        )
+
+        gen_cfg = AttrDict(
+            {
+                "seed"              : 123,
+                "predicates"        : predicates,
+                "n_samples"         : 2000,
+                "model_size"        : 4,
+                "n_trees"           : 250,
+                "min_split"         : 0.01,
+                "num_actions"       : env.num_actions,
+                "expert_cfg"        : expert_cfg
+            }
+        )
+
+        ExpGenerator = initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
+
+        agent_cfg = AttrDict(
+            {
+                "model_generator"   : ExpGenerator,
+                "n_models"          : 10,
+                "eta"               : 2,
+                "update_t"          : 1000,
+                "seed"              : 123,
+                "num_actions"       : env.num_actions,
+                "explore_rate"      : 0.999,
+                "explore_decay"     : 0.9999,
+                "base_rate"         : 0.01
+            }
+        )
+
+        agent = HedgeAIXI(agent_cfg)
+
+    elif agent_name == "MarkovHedgeAIXI":
+        print("TODO.")
+        sys.exit(1)
+
+    elif agent_name == "PhiAIXI":
+        abs_cfg = AttrDict(
+            {
+                "predicates"    : predicates
+            }
+        )
+
+        agent_cfg = AttrDict(
+            {
+                "seed"          : 123,
+                "num_actions"   : env.num_actions,
+                "Abstraction"   : Abstraction(abs_cfg),
+                "reward_bits"   : 2,
+                "min_reward"    : min(env.reward_space),
+                "max_reward"    : max(env.reward_space),
+                "horizon"       : 10,
+                "discount"      : 0.99,
+                "use_discount"  : 0,
+                "explore_rate"  : 0.999,
+                "explore_decay" : 0.9999,
+                "base_rate"     : 0.01,
+                "explore_bias"  : 2,
+                "mc_sims"       : 100,
+                "n_threads"     : 10
+            }
+        )
+
+        agent = PhiAIXI(agent_cfg)
+
+    elif agent_name == "Phi_UTree":
+        print("TODO.")
+
+    elif agent_name == "RandomAgent":
+        agent_cfg = AttrDict(
+            {
+                "seed"          : 123,
+                "num_actions"   : env.num_actions
+            }
+        )
+
+        agent = RandomAgent(agent_cfg)
+
+    return agent, agent_cfg

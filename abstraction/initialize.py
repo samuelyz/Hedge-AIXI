@@ -14,9 +14,12 @@ from abstraction.taxi_predicates import *
 from environments.rps import aRock, aScissors, aPaper, RPS
 from environments.custom_taxi import CustomTaxi
 
+from util import __DEBUG__
+
+
+
 def init_epidemic_predicates():
     pass
-
 
 def init_taxi_predicates(env_cfg):
     env = CustomTaxi(env_cfg)
@@ -34,8 +37,8 @@ def init_taxi_predicates(env_cfg):
     x = env_cfg.nrows; y = env_cfg.ncols
     for N in range(int(np.ceil(np.log2(x))) + int(np.ceil(np.log2(y)))):
         predicates += [TaxiPosition(x, y, N)]
-        # for d in range(2, 20):
-        #     predicates += [TaxiPosition_N(x, y, d, N)]
+        for d in range(2, 20):
+            predicates += [TaxiPosition_N(x, y, d, N)]
 
     for n in range(4):
         predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
@@ -48,8 +51,10 @@ def init_taxi_predicates(env_cfg):
     predicates += pred_list
     predicates += [RandomBit() for i in range(100)]
 
-    print(len(predicates))
-    input("c..")
+    if __DEBUG__:
+        print(f"Num predicates: {len(predicates)}")
+        input("c..")
+
     return predicates
 
 def init_heist_predicates():
@@ -61,24 +66,25 @@ def init_jackpot_predicates():
 def init_rps_predicates(env_cfg):
     env = RPS(env_cfg)
 
-    predicates = []
+    predicates = [RandomBit() for i in range(3)]
 
-    for o in [aRock, aPaper, aScissors]:
+    for o in [aRock]: #, aPaper, aScissors]:
         predicates += [EqualsObs(o)]
 
-    for r in env.reward_space:
+    for r in [0]: #env.reward_space:
         predicates += [EqualsReward(r)]
 
     predicates += [RPSAction(0), RPSAction(1)]
 
-    pred_list = []
-    for p in np.arange(0.3, 1.0, 0.05):
-        for f in predicates:
-            pred_list.append(NoisedPredicate(copy.deepcopy(f), p))
+    # pred_list = []
+    # for p in np.arange(0.3, 1.0, 0.05):
+    #     for f in predicates:
+    #         pred_list.append(NoisedPredicate(copy.deepcopy(f), p))
+    # predicates += pred_list
 
-    predicates += [RandomBit(np.random.uniform(0.3, 0.8)) for i in range(1000)]
-    predicates += pred_list
-    random.shuffle(predicates)
+    # predicates += [RandomBit() for i in range(3)]
+
+    # random.shuffle(predicates)
 
     return predicates
 

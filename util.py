@@ -2,6 +2,8 @@ import collections
 import numpy as np
 IterableUserDict = collections.UserDict
 
+__DEBUG__ = False
+
 
 def exp_normalize(x):
     a = np.logaddexp.reduce(x)
