@@ -40,6 +40,7 @@ class CustomTaxi(gym.Env):
         self.nrows              = cfg.nrows
         self.ncols              = cfg.ncols
         num_states              = cfg.nstates
+        self.episode_length     = cfg.episode_length
         self.init_state_distrib = np.zeros(num_states)
         self.locs               = cfg.locs
         self.nlocs = nlocs      = len(self.locs)
@@ -48,6 +49,8 @@ class CustomTaxi(gym.Env):
         self.action_space       = spaces.Discrete(self.num_actions)
         self.reward_space       = cfg.reward_set
         
+        self.t = None
+
         max_row = self.nrows - 1
         max_col = self.ncols - 1
         self.P = {}
@@ -113,12 +116,18 @@ class CustomTaxi(gym.Env):
     def step(self, action):
         transitions = self.P[self.obs][action]
         i = categorical_sample([t[0] for t in transitions], self.np_random)
-        p, s, r, t = transitions[i]
+        p, s, r, done = transitions[i]
+
+        # !
+        if self.obs == s:
+            r = self.reward_space[0]
+
         self.obs = s
         self.reward = r
         self.action = action
+        self.t += 1
 
-        return s, r, t, False, None
+        return s, r, done, (self.t >= self.episode_length), None
 
     def decode(self, i):
         return self.decoder[i]
@@ -128,6 +137,7 @@ class CustomTaxi(gym.Env):
         self.obs = self.decode(s0)
         self.reward = self.reward_space[1]
         self.action = None
+        self.t = 0
         return self.obs, None
 
     def action_text(self, action):

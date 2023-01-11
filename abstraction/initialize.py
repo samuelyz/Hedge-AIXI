@@ -13,6 +13,7 @@ from abstraction.taxi_predicates import *
 
 from environments.rps import aRock, aScissors, aPaper, RPS
 from environments.custom_taxi import CustomTaxi
+from environments.jackpot import MultiplesJackpot
 
 from util import __DEBUG__
 
@@ -24,31 +25,38 @@ def init_epidemic_predicates():
 def init_taxi_predicates(env_cfg):
     env = CustomTaxi(env_cfg)
 
+    predicates = []
+    
     action_len = int(np.ceil(np.log2(env.num_actions)))
-    predicates = [ActionBit(i, action_len) for i in range(action_len)]
+    # predicates += [ActionBit(i, action_len) for i in range(action_len)]
 
-    predicates += [PassengerPickedUp(), XPosEven(), YPosEven()]
+    predicates += [PassengerPickedUp()]
 
     nlocs = len(env_cfg.locs)
 
-    for n in range(int(np.ceil(np.log2(nlocs)))):
-        predicates += [PassengerPosition(nlocs+1, n), DestinationPosition(nlocs, n)]
-    
-    x = env_cfg.nrows; y = env_cfg.ncols
-    for N in range(int(np.ceil(np.log2(x))) + int(np.ceil(np.log2(y)))):
-        predicates += [TaxiPosition(x, y, N)]
-        for d in range(2, 20):
-            predicates += [TaxiPosition_N(x, y, d, N)]
-
     for n in range(4):
         predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
+    
+    # predicates += [XPosEven(), YPosEven(), YPosEven()]
 
-    pred_list = []
+    # x = env_cfg.nrows; y = env_cfg.ncols
+    # for N in range(int(np.ceil(np.log2(x))) + int(np.ceil(np.log2(y)))):
+    #     predicates += [TaxiPosition(x, y, N)]
+        # for d in range(2, 20):
+        #     predicates += [TaxiPosition_N(x, y, d, N)]
+
+
+
+    # for n in range(int(np.ceil(np.log2(nlocs)))):
+    #     predicates += [PassengerPosition(nlocs+1, n), DestinationPosition(nlocs, n)]
+
+    # pred_list = []
     # for pred in predicates:
     #     for p in np.arange(0.3, 0.6, 0.05):
-    #         pred_list += [NoisedPredicate(copy.deepcopy(pred), p)]
+    #         pred_list += [NoisedPredicate(copy.deepcopy(pred), p)]   
+    # predicates += pred_list
     
-    predicates += pred_list
+    
     predicates += [RandomBit() for i in range(100)]
 
     if __DEBUG__:
@@ -60,13 +68,26 @@ def init_taxi_predicates(env_cfg):
 def init_heist_predicates():
     pass
 
-def init_jackpot_predicates():
-    pass
+def init_jackpot_predicates(env_cfg):
+    env = MultiplesJackpot(env_cfg)
+
+    predicates = []
+
+    predicates += [RandomBit() for i in range(5)]
+
+    for i in range(2, 15):
+        predicates += [IsMultiple(i)]
+
+    action_len = int(np.ceil(np.log2(env.num_actions)))
+    for i in range(action_len):
+        predicates += [ActionBit(i, action_len)]
+
+    return predicates
 
 def init_rps_predicates(env_cfg):
     env = RPS(env_cfg)
 
-    predicates = [RandomBit() for i in range(3)]
+    predicates = []
 
     for o in [aRock]: #, aPaper, aScissors]:
         predicates += [EqualsObs(o)]
@@ -75,6 +96,8 @@ def init_rps_predicates(env_cfg):
         predicates += [EqualsReward(r)]
 
     predicates += [RPSAction(0), RPSAction(1)]
+
+    predicates += [RandomBit() for i in range(10)]
 
     # pred_list = []
     # for p in np.arange(0.3, 1.0, 0.05):

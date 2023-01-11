@@ -33,3 +33,5 @@ class IsMultiple(Predicate):
         else:
             return 0
 
+    def __repr__(self) -> str:
+        return f"IsMultiple({self.N})"

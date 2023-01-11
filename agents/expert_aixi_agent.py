@@ -3,11 +3,19 @@ import sys
 PROJECT_ROOT = os.path.realpath(os.path.join(os.pardir, os.pardir))
 sys.path.insert(0, PROJECT_ROOT)
 
+from multiprocessing import Pool
+
 import numpy as np
 import util
 from util import exp_normalize, __DEBUG__
-
 from agents.agent import Agent
+from datetime import datetime
+
+__INFO__ = False
+
+
+def perform_search(agent, i, state):
+    agent.models[i].search(state)
 
 
 class HedgeAIXI(Agent):
@@ -38,13 +46,17 @@ class HedgeAIXI(Agent):
 
         self.obs                = None
         self.reward             = None
+        self.Q_t                = np.zeros((self.M, self.num_actions))
+        self.bQ_t               = np.zeros(self.M)
+
+        self.information        = ""
 
     def get_state(self, action, obs, reward, info_ = None):
         # Update predicates in model generator.
         self.model_generator.get_state(action, obs, reward, info_)
 
         # Get state from each expert.
-        states = [m.get_state(action, obs, reward, info_) for m in self.models.values()]
+        states = [self.models[i].get_state(action, obs, reward, info_) for i in range(self.M)]
         
         self.obs = obs
         self.reward = reward
@@ -65,14 +77,21 @@ class HedgeAIXI(Agent):
         self.log_weights = self.log_weights + (-self.eta * l_t)
         self.LL_t = self.LL_t + L_t
 
-        if __DEBUG__:
-            with np.printoptions(precision=2):
-                print(f"p           : {p}")
-                print(f"bayes p     : {bayes_p:.2f}")
-                print(f"loss        : {l_t}")
-                print(f"log weights : {self.log_weights}")
-                print(f"log L_t     : {self.LL_t:.2f}")
-            input("l..")
+        with np.printoptions(precision=2, suppress=True):
+            Q_msg = f"Q               = {self.Q_t[0]}\n"
+            for i in range(1, self.M):
+                Q_msg += f"                  {self.Q_t[i]}\n"
+
+            msg = f"expert ages     = {[self.models[i].age for i in range(self.M)]}\n" + \
+                  f"weights         = {exp_normalize(self.log_weights)}\n" + \
+                  Q_msg + \
+                  f"bayes Q         = {self.bQ_t}\n" + \
+                  f"pred prob       = {p}\n" + \
+                  f"loss            = {l_t}\n" + \
+                  f"bayes prob      = {bayes_p:.2f}\n"
+                #   f"log weights     = {self.log_weights}\n" + \
+                #   f"-eta*log L_t    = {-self.eta * self.LL_t:.2f}\n"
+            self.information = msg
 
         # Activate/Deactivate experts
         if self.age > 0 and (self.age % self.update_t) == 0:
@@ -81,10 +100,17 @@ class HedgeAIXI(Agent):
             del self.models[k] #self.models[k].free_memory(); 
             
             # Update with new model
-            self.models[k] = self.model_generator.generate_models(1)[0]
+            self.models[k] = self.model_generator.get_expert()
             s = self.models[k].get_state(None, self.obs, self.reward)
             next_state[k] = s
             self.log_weights[k] = - self.eta * self.LL_t
+
+            if __INFO__:
+                print(f"New Model {k}:")
+                for pred in self.models[k].Abstraction.predicates:
+                    print(pred)
+                input("c..")
+
 
         for i in range(self.M):
             self.models[i].model_update(state[i], action, next_state[i], reward)
@@ -101,10 +127,14 @@ class HedgeAIXI(Agent):
             action = self.random_action()
             self.explored = True
         else:
+            self.explored = False
             # Perform MCTS
             for i in range(self.M):
                 m = self.models[i]
                 m.search(state[i])
+            # print(f"{datetime.now() - start_t}")
+            # input("mcts..")
+
 
             # Get Q(s, .) for each model
             Q = np.array([self.models[i].getQ(state[i]) for i in range(self.M)])
@@ -119,7 +149,9 @@ class HedgeAIXI(Agent):
             assert(Q.shape == (self.M, self.num_actions)), f"{Q.shape} vs. {((self.M, self.num_actions))}"
             
             # Formulate mixture Q function and pick best.
-            bayes_Q = exp_normalize(self.log_weights).dot(Q)
+            bayes_Q     = exp_normalize(self.log_weights).dot(Q)
+            self.Q_t    = Q
+            self.bQ_t   = bayes_Q
 
             if __DEBUG__:
                 with np.printoptions(precision=2):
@@ -141,6 +173,9 @@ class HedgeAIXI(Agent):
 
     def compute_loss(self, aP):
         return -np.log(aP)
+
+    def info(self):
+        return self.information
 
 
 # TODO: MarkovHedgePhiAIXI for non-stationary environments.

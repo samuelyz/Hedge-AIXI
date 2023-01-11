@@ -205,7 +205,7 @@ class xDistToPassenger(Predicate):
         self.observation = None
 
     def __repr__(self) -> str:
-        return f"X_Dist_To_Passenger({self.N})"
+        return f"xDistToPassenger({self.N})"
 
 
 class yDistToPassenger(Predicate):
@@ -241,7 +241,7 @@ class yDistToPassenger(Predicate):
         self.observation = None
 
     def __repr__(self) -> str:
-        return f"Y_Dist_To_Passenger({self.N})"
+        return f"yDistToPassenger({self.N})"
 
 
 class xDistToDestination(Predicate):

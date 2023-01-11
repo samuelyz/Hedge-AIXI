@@ -38,14 +38,6 @@ class PhiAIXI(PhiAgent):
         self.mc_sims         = cfg.mc_sims
         self.n_threads       = cfg.n_threads
 
-        # Model
-        if __SUB_DEBUG__:
-            print("Model features:")
-            for pred in self.Abstraction.predicates:
-                print(pred)
-            print("--")
-            input("p..")
-
         # NOTE: max_reward here is not used in cpp
         self.model = MC_AIXI_PCTW([x for x in range(np.power(2, self.reward_len))],
                                   cfg.n_threads,
@@ -110,8 +102,8 @@ class PhiAIXI(PhiAgent):
 
         # Set the context.
         self.model.updateContext(state + action_symbols)
-        p = self.model.predict(next_state + reward_symbols)[0]
-        return p
+        p = self.model.predict(next_state + reward_symbols)
+        return p[0] * p[1]
 
 
     def getQ(self, state):

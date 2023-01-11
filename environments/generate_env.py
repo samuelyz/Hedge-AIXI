@@ -35,8 +35,8 @@ def generate_environment(env_name):
     elif env_name == "Taxi":
         env_cfg = AttrDict(
             {
-                "episode_length": 8000,
-                "reward_set"    : [-100, 0, 100],
+                "episode_length": 400,
+                "reward_set"    : [-1, 0, 100],
                 "nrows"         : 2,
                 "ncols"         : 5,
                 "nstates"       : 200,
@@ -106,7 +106,7 @@ def generate_environment(env_name):
         env_cfg = AttrDict(
             {
                 "episode_length": 5e4,
-                "multiples"     : [7, 11, 13, 19, 23, 29, 47],
+                "multiples"     : [7, 11, 13], # , 19, 23, 29, 47],
                 "switch"        : False
             }
         )
