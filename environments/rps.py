@@ -28,7 +28,7 @@ class RPS(gym.Env):
         self.bias               = aRock
         self.action_space       = spaces.Discrete(self.num_actions)
         self.observation_space  = spaces.Discrete(self.num_actions)
-        self.reward_space       = [0,1,2]
+        self.reward_space       = cfg.reward_set
 
         self.prev_obs           = None
         self.prev_reward        = None
@@ -44,13 +44,13 @@ class RPS(gym.Env):
         
         # Generate reward
         if action == obs:
-            reward = 1
+            reward = self.reward_space[1]
         elif action == aRock:
-            reward = 2 if obs == aScissors else 0
+            reward = self.reward_space[2] if obs == aScissors else self.reward_space[0]
         elif action == aScissors:
-            reward = 2 if obs == aPaper else 0
+            reward = self.reward_space[2] if obs == aPaper else self.reward_space[0]
         elif action == aPaper:
-            reward = 2 if obs == aRock else 0
+            reward = self.reward_space[2] if obs == aRock else self.reward_space[0]
 
         # Maintain
         self.prev_obs = obs

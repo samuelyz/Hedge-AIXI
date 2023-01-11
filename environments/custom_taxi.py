@@ -85,12 +85,22 @@ class CustomTaxi(gym.Env):
 
                             if action == 0:
                                 new_row = min(row + 1, max_row)
+                                if new_row == row and new_row == max_row:
+                                    reward = self.reward_space[0]
                             elif action == 1:
                                 new_row = max(row - 1, 0)
-                            if action == 2 and self.map[1+row][2*col+2] == b":":
-                                new_col = min(col + 1, max_col)
-                            elif action == 3 and self.map[1+row][2*col] == b":":
-                                new_col = max(col - 1, 0)
+                                if new_row == row and new_row == 0:
+                                    reward = self.reward_space[0]
+                            if action == 2:
+                                if self.map[1+row][2*col+2] == b":":
+                                    new_col = min(col + 1, max_col)
+                                else:
+                                    reward = self.reward_space[0]
+                            elif action == 3:
+                                if self.map[1+row][2*col] == b":":
+                                    new_col = max(col - 1, 0)
+                                else:
+                                    reward = self.reward_space[0]
                             elif action == 4:
                                 if pass_idx < nlocs and taxi_loc == self.locs[pass_idx]:
                                     new_pass_idx = nlocs
@@ -105,6 +115,8 @@ class CustomTaxi(gym.Env):
                                     new_pass_idx = self.locs.index(taxi_loc)
                                 else:
                                     reward = self.reward_space[0]
+                            else:
+                                pass
                             new_state = (
                                 new_row, new_col, new_pass_idx, dest_idx
                             )
@@ -119,8 +131,8 @@ class CustomTaxi(gym.Env):
         p, s, r, done = transitions[i]
 
         # !
-        if self.obs == s:
-            r = self.reward_space[0]
+        # if self.obs == s:
+        #     r = self.reward_space[0]
 
         self.obs = s
         self.reward = r

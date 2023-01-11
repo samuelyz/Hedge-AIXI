@@ -197,56 +197,52 @@ def initialize_expert_generator(ExpGenerator, env, gen_cfg, random_ = False):
     return ExpGenerator
 
 
-
-class RPSTestGenerator(Generator):
+class TestGenerator(Generator):
 
     def __init__(self, cfg) -> None:
         self.predicates     = cfg.predicates
         self.expert_cfg     = cfg.expert_cfg
         self.num_features   = len(self.predicates)
-        self.useful_set     = 4
+        self.useful_set     = cfg.num_useful
         self.counter        = 0
         self.p              = cfg.p
-        self.next_model     = None
+        self.pretrain       = cfg.pretrain
 
+        self.next_model     = None
         self.prev_state     = None
         self.next_state     = [0 for i in range(len(cfg.predicates))]
         self.reward         = None
         self.action         = None
 
-
     def initialise(self, K):
         models = {k:v for k, v in enumerate(self.generate_models(K))}
         self.next_model = self.generate_models(1)[0]
-
         return models
 
     def get_state(self, action, obs, reward, info_ = None):
-        pass
-        # if action != None:
-        #     M = len(self.next_model.Abstraction.predicates)
-        #     self.next_state = [0 for i in range(M)]
+        if self.pretrain:
+            if action != None:
+                M = len(self.next_model.Abstraction.predicates)
+                self.next_state = [0 for i in range(M)]
 
-        # state = self.next_model.get_state(action, obs, reward)
-        # self.prev_state = self.next_state
-        # self.action     = action
-        # self.reward     = reward
-        # self.next_state = state
-        # return state
+            state = self.next_model.get_state(action, obs, reward)
+            self.prev_state = self.next_state
+            self.action     = action
+            self.reward     = reward
+            self.next_state = state
+            return state
 
 
     def update(self):
-        # assert(self.action != None)
-        pass
-        # self.next_model.model_update(self.prev_state, self.action, self.next_state, self.reward)
-
+        if self.pretrain:
+            assert(self.action != None)
+            self.next_model.model_update(self.prev_state, self.action, self.next_state, self.reward)
 
     def get_expert(self):
         assert(self.next_model != None)
         model = self.next_model
         self.next_model = self.generate_models(1)[0]
         return model
-
 
     def generate_models(self, n):
         models = []
@@ -265,45 +261,9 @@ class RPSTestGenerator(Generator):
 
         if self.counter == 5:
             self.p = 1.0
-            input("c..")
 
         # if (self.counter % 2) == 0:
-        #     self.p = min(1.0, self.p + 0.25)
-
-        return models
-
-
-class TaxiTestGenerator(Generator):
-
-    def __init__(self, cfg) -> None:
-        self.predicates     = cfg.predicates
-        self.expert_cfg     = cfg.expert_cfg
-        self.num_features   = len(self.predicates)
-        self.useful_set     = 16
-        self.counter        = 0
-        self.p              = cfg.p
-
-    def initialise(self, K):
-        return {k:v for k, v in enumerate(self.generate_models(K))}
-
-
-    def generate_models(self, n):
-        models = []
-        for i in range(n):
-            useful_ = np.random.choice(range(self.useful_set), size=int(self.useful_set * self.p), replace=False)
-            remain_ = np.random.choice(range(self.useful_set, self.num_features), size=int(self.useful_set * (1-self.p)), replace=False)
-            preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
-            abs_cfg                   = AttrDict({"predicates": preds})
-            expert_cfg                = copy.deepcopy(self.expert_cfg)
-            expert_cfg["seed"]        = 123
-            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
-
-            models.append(PhiAIXI(expert_cfg))
-
-        self.counter += 1
-
-        if (self.counter % 2) == 0:
-            self.p = min(1.0, self.p + 0.1)
+        #     self.p = min(1.0, self.p + 0.1)
 
 
         return models

@@ -72,7 +72,7 @@ class StopHeist(gym.Env):
         self.num_actions        = 2
         self.action_space       = spaces.Discrete(2)
         self.observation_space  = spaces.Discrete(3)
-        self.reward_space       = [-10, -1, 0, 10]
+        self.reward_space       = cfg.reward_set
 
         self.obs    = None
         self.reward = None

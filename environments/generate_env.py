@@ -15,7 +15,8 @@ def generate_environment(env_name):
             {
                 "environment"   : "RPS",
                 "episode_length": 2e5,
-                "switch"        : False
+                "switch"        : False,
+                "reward_set"    : [0,1,2]
             }
         )
         predicates = init_rps_predicates(env_cfg)
@@ -26,7 +27,8 @@ def generate_environment(env_name):
             {
                 "environment"   : "RPS",
                 "episode_length": 1000,
-                "switch"        : False
+                "switch"        : False,
+                "reward_set"    : [0,1,2]
             }
         )
         predicates = init_rps_predicates(env_cfg)
@@ -35,8 +37,8 @@ def generate_environment(env_name):
     elif env_name == "Taxi":
         env_cfg = AttrDict(
             {
-                "episode_length": 400,
-                "reward_set"    : [-1, 0, 100],
+                "episode_length": 1000,
+                "reward_set"    : [-10, 0, 100],
                 "nrows"         : 2,
                 "ncols"         : 5,
                 "nstates"       : 200,
@@ -81,7 +83,8 @@ def generate_environment(env_name):
                 "beta"          : 0.1,
                 "decay"         : 0.9,
                 "threshold"     : 0.5,
-                "switch"        : False
+                "switch"        : False,
+                "reward_set"    : [-10, -1, 0, 10]
             }
         )
         predicates = init_heist_predicates(env_cfg)
@@ -96,7 +99,8 @@ def generate_environment(env_name):
                 "beta"          : 0.1,
                 "decay"         : 0.9,
                 "threshold"     : 0.5,
-                "switch"        : True
+                "switch"        : True,
+                "reward_set"    : [-10, -1, 0, 10]
             }
         )
         predicates = init_heist_predicates(env_cfg)
@@ -107,7 +111,8 @@ def generate_environment(env_name):
             {
                 "episode_length": 5e4,
                 "multiples"     : [7, 11, 13], # , 19, 23, 29, 47],
-                "switch"        : False
+                "switch"        : False,
+                "reward_set"    : [-1, 0, 10]
             }
         )
         predicates = predicates = init_jackpot_predicates(env_cfg)
@@ -118,7 +123,8 @@ def generate_environment(env_name):
             {
                 "episode_length": 5e4,
                 "multiples"     : [7, 11, 13, 19, 23, 29, 47],
-                "switch"        : True
+                "switch"        : True,
+                "reward_set"    : [-1, 0, 10]
             }
         )
         predicates = init_jackpot_predicates(env_cfg)
@@ -147,6 +153,7 @@ def generate_environment(env_name):
                 "quarantine_cost"       : 1.0,
                 "vaccinate_cost"        : 0.5,
                 "resistance_levels"     : [1, 10, 20],
+                "reward_set"            : [x for x in range(np.power(2, 5))],
                 "switch"                : False
             }
         )
@@ -176,6 +183,7 @@ def generate_environment(env_name):
                 "quarantine_cost"       : 1.0,
                 "vaccinate_cost"        : 0.5,
                 "resistance_levels"     : [1, 10, 20],
+                "reward_set"            : [x for x in range(np.power(2, 5))],
                 "switch"                : True
             }
         )

@@ -30,8 +30,6 @@ def init_taxi_predicates(env_cfg):
     action_len = int(np.ceil(np.log2(env.num_actions)))
     # predicates += [ActionBit(i, action_len) for i in range(action_len)]
 
-    predicates += [PassengerPickedUp()]
-
     nlocs = len(env_cfg.locs)
 
     for n in range(4):
@@ -56,7 +54,7 @@ def init_taxi_predicates(env_cfg):
     #         pred_list += [NoisedPredicate(copy.deepcopy(pred), p)]   
     # predicates += pred_list
     
-    
+    predicates += [PassengerPickedUp()]
     predicates += [RandomBit() for i in range(100)]
 
     if __DEBUG__:

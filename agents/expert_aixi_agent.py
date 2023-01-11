@@ -132,8 +132,6 @@ class HedgeAIXI(Agent):
             for i in range(self.M):
                 m = self.models[i]
                 m.search(state[i])
-            # print(f"{datetime.now() - start_t}")
-            # input("mcts..")
 
 
             # Get Q(s, .) for each model

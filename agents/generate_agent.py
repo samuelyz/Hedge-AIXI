@@ -15,10 +15,10 @@ def generate_agent(agent_name, env, predicates, run_cfg):
                 "seed"          : 5701659,
                 "num_actions"   : env.num_actions,
                 "Abstraction"   : None,
-                "reward_bits"   : 2,
+                "reward_bits"   : 6,
                 "min_reward"    : min(env.reward_space),
                 "max_reward"    : max(env.reward_space),
-                "horizon"       : 4,
+                "horizon"       : 14,
                 "discount"      : 0.99,
                 "use_discount"  : 0,
                 "explore_rate"  : 0.999,
@@ -35,28 +35,30 @@ def generate_agent(agent_name, env, predicates, run_cfg):
                 "seed"              : 123,
                 "predicates"        : predicates,
                 "n_samples"         : 2000,
-                "model_size"        : 4,
+                "model_size"        : 16,
                 "n_trees"           : 250,
                 "min_split"         : 0.01,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
-                "p"                 : 0.25
+                "p"                 : 0.4,
+                "pretrain"          : True,
+                "num_useful"        : 16
             }
         )
 
-        ExpGenerator = RPSTestGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
+        ExpGenerator = TestGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
 
-        M = 8
+        M = 10
 
         agent_cfg = AttrDict(
             {
                 "model_generator"   : ExpGenerator,
                 "n_models"          : M,
-                "eta"               : 10*np.sqrt(8 * np.log(M) / run_cfg.steps),
-                "update_t"          : 2500,
+                "eta"               : 5e-4, # np.sqrt(8 * np.log(M) / run_cfg.steps),
+                "update_t"          : 10000,
                 "num_actions"       : env.num_actions,
-                "explore_rate"      : 0.999,
-                "explore_decay"     : 0.9999,
+                "explore_rate"      : 0.9995,
+                "explore_decay"     : 0.99997,
                 "base_rate"         : 0.01
             }
         )
