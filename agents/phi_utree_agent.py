@@ -6,7 +6,7 @@ sys.path.insert(0, PROJECT_ROOT)
 from agents.agent import PhiAgent
 
 
-from agents.u_tree.u_tree import UTree
+from agents.u_tree.u_tree import UTree, Scheduled_UTree
 
 
 class Phi_UTree(PhiAgent):
@@ -14,11 +14,21 @@ class Phi_UTree(PhiAgent):
     def __init__(self, cfg) -> None:
         super().__init__(cfg)
 
-        eval_method = cfg.eval_method
-        discount = cfg.discount
-        nsplits = self.state_len
+        eval_method     = cfg.eval_method
+        discount        = cfg.discount
+        nsplits         = cfg.nsplits
+        num_useful      = cfg.num_useful
+        p               = cfg.p
+        increment       = cfg.increment
+
+        self.explore_rate = cfg.explore_rate
+        self.explore_decay = cfg.explore_decay
+        self.base_rate = cfg.base_rate
+        
+        self.update_t   = cfg.update_t
     
-        self.model = UTree(eval_method, nsplits, discount)
+        self.model = Scheduled_UTree(eval_method, nsplits, num_useful, p, increment, discount)
+        # self.model = UTree(eval_method, nsplits, discount)
 
     def encode_reward(self, reward):
         return reward
@@ -37,12 +47,12 @@ class Phi_UTree(PhiAgent):
         self.model.update(action, state, reward, t)
         self.model.sweep()
 
-        if t > 0 and (t % 100) == 0:
+        if t > 0 and (t % self.update_t) == 0:
             self.model.add_split()
 
         return state
 
-    def model_update(self, action, state, reward):
+    def model_update(self, state, action, next_state, reward):
         self.age += 1
 
     def policy(self, state):
@@ -58,5 +68,5 @@ class Phi_UTree(PhiAgent):
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
         return action
 
-    def predict(self, action, state, reward):
+    def predict(self, state, action, next_state, reward):
         return 0.0

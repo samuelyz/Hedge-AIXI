@@ -12,7 +12,8 @@ class Agent;
 class MC_AIXI_CTW
 {
     public:
-        MC_AIXI_CTW(std::vector<reward_t> rewards,
+        MC_AIXI_CTW(size_t id,
+                    std::vector<reward_t> rewards,
                     size_t n,
                     size_t horizon,
                     float discount_factor,
@@ -25,7 +26,7 @@ class MC_AIXI_CTW
                     unsigned int num_actions,
                     size_t sims);
 
-        MC_AIXI_CTW(size_t sims, size_t n, const std::string &fname);
+        // MC_AIXI_CTW(size_t sims, size_t n, const std::string &fname);
 
         bool save(const std::string &fname);
 
@@ -48,11 +49,11 @@ class MC_AIXI_CTW
         std::vector<double> visitCounts(void);
         std::vector<double> foundNode(void);
         double maxQ(hash_t hash_);
-        double averageQ(void);
 
     private:
         boost::ptr_vector<Agent> m_agents;
         MCTS *mcts;
+        size_t m_id;
 };
 
 

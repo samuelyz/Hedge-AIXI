@@ -18,7 +18,7 @@ class PhiAIXI(PhiAgent):
     """
     def __init__(self, cfg) -> None:
         super().__init__(cfg)
-
+        self.id              = cfg.id
         self.reward_symbols  = None
         self.action_len      = int(np.ceil(np.log2(self.num_actions)))
         self.state_len       = self.Abstraction.state_length()
@@ -42,8 +42,11 @@ class PhiAIXI(PhiAgent):
         self.n_threads       = cfg.n_threads
 
 
+        print(f"Agent {self.id}")
+
         # NOTE: max_reward here is not used in cpp
-        self.model = MC_AIXI_PCTW([x for x in range(np.power(2, self.reward_len))],
+        self.model = MC_AIXI_PCTW(self.id,
+                                  [x for x in range(np.power(2, self.reward_len))],
                                   cfg.n_threads,
                                   self.horizon,
                                   self.discount,
@@ -59,6 +62,7 @@ class PhiAIXI(PhiAgent):
 
 
     def encode_reward(self, reward):
+        # return reward
         bracket = (self.max_reward - self.min_reward + 1) / np.power(2, self.reward_len)
         r_encoding = int((reward - self.min_reward) / bracket)
 
@@ -78,6 +82,11 @@ class PhiAIXI(PhiAgent):
 
         self.model.updateContext(state + action_symbols)
         self.model.update(next_state + reward_symbols)
+
+        # if reward == 100:
+        #     print(len(state, len(reward_symbols)))
+        #     print(state, reward_symbols)
+        #     input("c..")
 
         self.total_reward += reward
         self.age          += 1 
@@ -107,6 +116,7 @@ class PhiAIXI(PhiAgent):
         with np.printoptions(precision=2, suppress=True):
             msg = f"Q               = {self.Q_t}\n" + \
                   f"Visits          = {self.visit_t}\n"
+                #   f"state           = {state}\n" + \
             self.information = msg
 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)

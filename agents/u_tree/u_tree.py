@@ -429,7 +429,11 @@ class UTree:
                 continue
             pinst = self.history[inst.t-1]
             state = self.get_leaf(pinst)
-            assert(state.idx == id0 or state.idx == id1), f"Split Node AssertionError: Children node's incorrect {state.idx}."
+            try:
+                assert(state.idx == id0 or state.idx == id1), f"Split Node AssertionError: Children node's incorrect {state.idx}."
+            except AssertionError as e:
+                print(state.idx, id0, id1, node.idx)
+                raise(e)
             state.m_instances.append(inst)
 
         for un in self.leaf_nodes:
@@ -498,3 +502,63 @@ class UTree:
 
     def search(self):
         pass
+
+
+class Scheduled_UTree(UTree):
+
+    def __init__(self, eval_method, nsplits, num_useful, p, increment, discount_factor, max_history=1000000) -> None:
+        super().__init__(eval_method, nsplits, discount_factor, max_history)
+        
+        self.num_useful = num_useful
+        self.p = p
+        self.increment = increment
+
+    def parss_evaluate(self, node, splits):
+        useful_ = list(set(splits) & list(range(self.num_useful)))
+        remain_ = list(set(splits) ^ set(useful_))
+        U = int(self.num_useful * self.p)
+        useful_sample = np.random.choice(useful_, size = int(self.num_useful * self.p), replace = False)
+        remain_sample = np.random.choice(remain_, size = min(30 - U, len(remain_)) , replace = False)
+        candidate_splits = useful_sample + remain_sample
+
+        max_score = -1e20
+        sp_ = None
+        for sp in candidate_splits:
+            score = self.parss_eval_node_split(node, sp)
+            if score > max_score:
+                max_score = score
+                sp_ = sp
+
+        # Must be a 5% total 'advantage' provided by the split.
+        #if max_score > 0.2:    
+            # print(f"{sp_}: max score: {max_score:.3f}, {max_score > 0.2}")
+        return sp_
+
+
+    def u_tree_evaluate(self, node, splits):
+        useful_ = list(set(splits) & set(range(self.num_useful)))
+        remain_ = list(set(splits) ^ set(useful_))
+        U = int(self.num_useful * self.p)
+        useful_sample = np.random.choice(useful_, size = int(self.num_useful * self.p), replace = False)
+        remain_sample = np.random.choice(remain_, size = min(30 - U, len(remain_)), replace = False)
+        candidate_splits = list(useful_sample) + list(remain_sample)
+
+        root_efr = self.EFR_list(node.m_instances)
+
+        children_efr = []
+        for sp in candidate_splits:
+            res_ = self.evaluate_node_split(node, sp)
+            children_efr.append(res_)
+
+        found_ = None
+        for i in range(len(children_efr)):
+            for j in range(len(children_efr[i])):
+                if len(children_efr[i][j]) > 0:
+                    d, prob = kolmogorov_smirnov_test(root_efr, children_efr[i][j])
+                else:
+                    d = 10
+                    prob = 1.0
+                if prob < P_SIGNIFICANCE:
+                    found_ = candidate_splits[i]
+                    return found_
+        return None

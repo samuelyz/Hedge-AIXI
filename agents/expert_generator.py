@@ -51,6 +51,7 @@ class Generator:
         self.num_features   = len(self.predicates)
         self.useful_set     = cfg.num_useful
         self.pretrain       = cfg.pretrain
+        self.counter        = 0
 
         self.next_model     = None
         self.prev_state     = None
@@ -97,11 +98,11 @@ class Generator:
 class SampleGenerator(Generator):
 
     def __init__(self, cfg) -> None:
+        super().__init__(cfg)
         self.predicates     = cfg.predicates
         self.expert_cfg     = cfg.expert_cfg
         self.num_features   = len(self.predicates)
         self.useful_set     = cfg.num_useful
-        self.counter        = 0
         self.p1             = [0.7, 0.15, 0.1, 0.05, 0] # [0.15, 0.39, 0.3, 0.15, 0.01]
         self.p2             = [0.05, 0.35, 0.3, 0.2, 0.1]
         self.dists          = [q for q in np.arange(0.2, 1.1, 0.2)]
@@ -117,7 +118,7 @@ class SampleGenerator(Generator):
     def generate_models(self, n):
         models = []
 
-        if self.counter < 12: # 5:
+        if self.counter < 20: # 5:
             w = self.p1
         else:
             w = self.p2
@@ -136,7 +137,7 @@ class SampleGenerator(Generator):
 
             models.append(PhiAIXI(expert_cfg))
 
-        self.counter += 1
+            self.counter += 1
 
         return models
         
@@ -167,6 +168,8 @@ class SEIR_Sample_Generator(Generator):
             expert_cfg["Abstraction"] = Abstraction(abs_cfg)
 
             models.append(PhiAIXI(expert_cfg))
+            
+            self.counter += 1
 
         return models
 
@@ -174,7 +177,6 @@ class ScheduledGenerator(Generator):
 
     def __init__(self, cfg) -> None:
         super().__init__(cfg)
-        self.counter        = 0
         self.p              = cfg.p
         self.increment      = cfg.increment
         self.pretrain       = cfg.pretrain
@@ -184,7 +186,8 @@ class ScheduledGenerator(Generator):
         models = []
         for i in range(n):
             U = max(1, int(self.useful_set * self.p))
-            useful_ = np.random.choice(range(self.useful_set), size=U, replace=False)
+            useful_preds = list(range(self.useful_set))
+            useful_ = useful_preds[:U]  # np.random.choice(range(self.useful_set), size=U, replace=False)
             remain_ = np.random.choice(range(self.useful_set, self.num_features), size=(self.useful_set - U), replace=False)
 
             preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
@@ -192,10 +195,11 @@ class ScheduledGenerator(Generator):
             expert_cfg                = copy.deepcopy(self.expert_cfg)
             expert_cfg["seed"]        = 123
             expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+            expert_cfg["id"]          = self.counter
 
             models.append(PhiAIXI(expert_cfg))
 
-        self.counter += 1
+            self.counter += 1
 
 
         self.p = min(self.p + self.increment, 1.0)

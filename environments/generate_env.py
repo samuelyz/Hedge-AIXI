@@ -51,7 +51,7 @@ def generate_environment(env_name):
                 "switch"        : False
             }
         )
-        predicates = init_taxi_predicates(env_cfg) #init_taxi2(env_cfg) # 
+        predicates = init_taxi_predicates(env_cfg)
         env = CustomTaxi(env_cfg)
 
     elif env_name == "Taxi_Switching":

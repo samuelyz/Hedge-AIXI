@@ -18,21 +18,99 @@
 // #include <boost/thread/thread.hpp>
 #include <boost/thread.hpp>
 
-static SearchNode *findOrCreateNode(hash_t hash, bool is_chance_node);
-static SearchNode *findNode(hash_t hash);
+static SearchNode *findOrCreateNode(hash_t hash, bool is_chance_node, size_t m_id);
+static SearchNode *findNode(hash_t hash, size_t m_id);
 static reward_t playout(hash_t &hash, Agent &agent, randgen_t &rng, unsigned int playout_len);
 static void initMCTS(void);
 // static void destroyNode(SearchNode *n);
 // static size_t garbageCollect(SearchNode *tree);
 
 
-static const uint64_t     MinVisitsBeforeExpansion = 1;
+static const size_t MAX_CONTAINERS = 20;
+static const uint64_t MinVisitsBeforeExpansion = 1;
 static const unsigned int MaxDistanceFromRoot  = 100;
 
 
-static node_pool_t search_node_pool;
+static storage_map_t container;
 static SearchNode *gbl_search_root = NULL;
 static boost::mutex m_pool_mutex;
+
+
+
+SearchNode *NodeStorage::findNode(hash_t hash)
+{
+    node_pool_t::iterator it = m_pool.find(hash);
+    return it != m_pool.end() ? it->second : NULL;
+}
+
+SearchNode *NodeStorage::findOrCreateNode(hash_t hash, bool is_chance_node)
+{
+    node_pool_t::iterator it = m_pool.find(hash);
+    if (it != m_pool.end())
+    {
+        return it->second;
+    }
+    SearchNode *rval = new SearchNode(hash, is_chance_node);
+    m_pool[hash] = rval;
+    return rval;
+}
+
+
+void NodeStorage::freeMemory(void)
+{
+    node_pool_t::iterator it = m_pool.begin();
+    for(; it != m_pool.end(); ++it)
+    {
+        delete it->second;
+    }
+    m_pool.clear();
+}
+
+size_t NodeStorage::size(void)
+{
+    return m_pool.size();
+}
+
+
+// ----------------------------------------------------------------------------
+
+
+static SearchNode *findOrCreateNode(hash_t hash, bool is_chance_node, size_t id)
+{
+
+    boost::mutex::scoped_lock lock(m_pool_mutex);
+
+    // Get NodeStorage by id
+    storage_map_t::iterator it = container.find(id);
+    assert(it != container.end());
+    NodeStorage *node_map = it->second;
+
+    // FindOrCreate in given NodeStorage
+    SearchNode *node = node_map->findOrCreateNode(hash, is_chance_node);
+
+    return node; 
+}
+
+
+static SearchNode *findNode(hash_t hash, size_t id)
+{
+    boost::mutex::scoped_lock lock(m_pool_mutex);
+
+    // Get NodeStorage by id
+    storage_map_t::iterator it = container.find(id);
+    assert(it != container.end());
+    NodeStorage *node_map = it->second;
+
+    // Find node by hash
+    SearchNode *node = node_map->findNode(hash);
+
+    return node;
+
+}
+
+
+
+// ----------------------------------------------------------------------------
 
 
 SearchNode::SearchNode(hash_t hash, bool is_chance_node):
@@ -85,10 +163,7 @@ void SearchNode::update(reward_t reward){
 
 
 
-
-
-// TODO
-reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
+reward_t SearchNode::sample(size_t id, Agent &agent, randgen_t &rng, unsigned int dfr)
 {
     hash_t prev_context = agent.getCurrentContext();
 
@@ -96,7 +171,7 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
     {
         if (agent.useDiscount())
         {
-            return bestQ(agent, rng);
+            return bestQ(id, agent, rng);
         }
         else
         {
@@ -115,14 +190,14 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
         reward = agent.decodeReward(percept);
         agent.decodeState(percept, state);
 
-        SearchNode *n = findOrCreateNode(state, false);
+        SearchNode *n = findOrCreateNode(state, false, id);
         if (agent.useDiscount())
         {
-            reward += agent.discountFactor() * n->sample(agent, rng, dfr + 1);
+            reward += agent.discountFactor() * n->sample(id, agent, rng, dfr + 1);
         }
         else
         {
-            reward += n->sample(agent, rng, dfr + 1);
+            reward += n->sample(id, agent, rng, dfr + 1);
         }
         agent.modelRevert(percept);
     }
@@ -146,7 +221,7 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
         }
         else
         {
-            unsigned int a = selectAction(agent, rng);
+            unsigned int a = selectAction(id, agent, rng);
             std::vector<symbol_t> action_;
 
             hash_t new_hash = m_hash;
@@ -158,8 +233,8 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
             m_mutex.unlock();
 
             agent.updateContext(new_hash);
-            SearchNode *n = findOrCreateNode(new_hash, true);
-            reward = n->sample(agent, rng, dfr); // ? += here?
+            SearchNode *n = findOrCreateNode(new_hash, true, id);
+            reward = n->sample(id, agent, rng, dfr);
             agent.clearContext();
         }
     }
@@ -174,7 +249,7 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
 }
 
 
-double SearchNode::bestQ(Agent &agent, randgen_t &rng) const
+double SearchNode::bestQ(size_t id, Agent &agent, randgen_t &rng) const
 {
     assert(!m_chance_node);
 
@@ -190,7 +265,7 @@ double SearchNode::bestQ(Agent &agent, randgen_t &rng) const
         {
             context_.push_back(x);
         }
-        SearchNode *n = findNode(context_);
+        SearchNode *n = findNode(context_, id);
         if (n != NULL)
         {
             if (n->expectation() > maxQ) maxQ = n->expectation();
@@ -201,7 +276,7 @@ double SearchNode::bestQ(Agent &agent, randgen_t &rng) const
 }
 
 
-action_t SearchNode::selectAction(Agent &agent, randgen_t &rng) const
+action_t SearchNode::selectAction(size_t id, Agent &agent, randgen_t &rng) const
 {
     const double ExploreBias = agent.exploreBias();
     const double UnexploredBias = 1000000000.0;
@@ -223,7 +298,7 @@ action_t SearchNode::selectAction(Agent &agent, randgen_t &rng) const
         std::vector<symbol_t> context_ = m_hash;
         context_.insert(context_.end(), a_bits.begin(), a_bits.end());
         
-        SearchNode *n = findNode(context_);
+        SearchNode *n = findNode(context_, id);
         assert(n == NULL || n->m_chance_node);
 
         // double priority, noise = rng() * 0.0001;
@@ -270,40 +345,6 @@ action_t SearchNode::selectAction(Agent &agent, randgen_t &rng) const
 
     return best_action;
 }
-
-// ------------------------------------------------------------
-
-static SearchNode *findOrCreateNode(hash_t hash, bool is_chance_node)
-{
-    boost::mutex::scoped_lock lock(m_pool_mutex);
-
-    node_pool_t::iterator it = search_node_pool.find(hash);
-
-    if (it != search_node_pool.end())
-    {
-        // std::cout << "Found\n";
-        return it->second;
-    }
-
-    // std::cout << "Creating New\n";
-    // printSymbolList(hash[0]);
-    // std::cout << "~~~\n";
-    SearchNode *rval = new SearchNode(hash, is_chance_node);
-    search_node_pool[hash] = rval;
-
-    return rval; 
-}
-
-
-static SearchNode *findNode(hash_t hash)
-{
-    //NOTE: Commenting out provides significant speedup.
-    boost::mutex::scoped_lock lock(m_pool_mutex);
-
-    node_pool_t::iterator it = search_node_pool.find(hash);
-    return it != search_node_pool.end() ? it->second : NULL;
-}
-
 
 
 static reward_t playout(hash_t &hash, Agent &agent, randgen_t &rng, unsigned int playout_len)
@@ -358,12 +399,13 @@ static reward_t playout(hash_t &hash, Agent &agent, randgen_t &rng, unsigned int
 boost::mutex TreeSampler::m_stat_mutex;
 uint64_t TreeSampler::m_samples_c = 0;
 
-TreeSampler::TreeSampler(Agent &agent, boost::timer::cpu_timer &timer, size_t sims):
+TreeSampler::TreeSampler(Agent &agent, boost::timer::cpu_timer &timer, size_t sims, size_t mcts_id):
     m_agent(agent),
     m_rng(rand()),
     m_gen(m_rng),
     m_timer(timer),
-    m_num_simulations(sims)
+    m_num_simulations(sims),
+    m_search_id(mcts_id)
 {
 
 }
@@ -398,7 +440,7 @@ void TreeSampler::operator()(void)
                 }
                 m_samples_c++;
             }
-            gbl_search_root->sample(m_agent, m_gen, 0);
+            gbl_search_root->sample(m_search_id, m_agent, m_gen, 0);
         } while(m_samples_c < m_num_simulations);
     }
     catch (OutOfTimeException &)
@@ -411,44 +453,57 @@ void TreeSampler::operator()(void)
 // ------------------------------------------------------------
 
 
-static void initMCTS(void)
+static void initMCTS()
 {
-    return;
+    // for(size_t i = 0; i < MAX_CONTAINERS; i++)
+    // {
+    //     container[i] = new NodeStorage();
+    // }
 }
 
 
-MCTS::MCTS(size_t sims):
+MCTS::MCTS(size_t sims, size_t id):
     mc_simulations(sims),
     m_rng(),
-    m_gen(m_rng)
+    m_gen(m_rng),
+    m_id(id)
 {
-    initMCTS();
+    container[id] = new NodeStorage();
+    // initMCTS();
 }
 
 
-MCTS::MCTS(size_t sims, const std::string &fname):
-    mc_simulations(sims),
-    m_rng(),
-    m_gen(m_rng)
-{
-    std::ifstream ifs(fname.c_str(), std::ios_base::binary);
-    if (!ifs) throw std::invalid_argument("Could not load MCTS: bad mcts file.\n");
-    boost::archive::binary_iarchive ia(ifs);
+// MCTS::MCTS(size_t sims, const std::string &fname):
+//     mc_simulations(sims),
+//     m_rng(),
+//     m_gen(m_rng)
+// {
+//     std::ifstream ifs(fname.c_str(), std::ios_base::binary);
+//     if (!ifs) throw std::invalid_argument("Could not load MCTS: bad mcts file.\n");
+//     boost::archive::binary_iarchive ia(ifs);
 
-    search_node_pool.clear();
-    ia >> search_node_pool;
-}
+//     mcts_pool_t::iterator mcts_it = mcts_node_pool.find(m_id);
+//     assert(mcts_it != mcts_node_pool.end());    
+//     node_pool_t search_node_pool = (mcts_it->second);
+
+//     search_node_pool.clear();
+//     ia >> search_node_pool;
+// }
 
 
-bool MCTS::save(const std::string &fname) const
-{
-    std::ofstream ofs(fname.c_str(), std::ios_base::binary);
-    if (!ofs) return false;
-    boost::archive::binary_oarchive oa(ofs);
+// bool MCTS::save(const std::string &fname) const
+// {
+//     std::ofstream ofs(fname.c_str(), std::ios_base::binary);
+//     if (!ofs) return false;
+//     boost::archive::binary_oarchive oa(ofs);
 
-    oa << search_node_pool;
-    return true;
-}
+//     mcts_pool_t::iterator mcts_it = mcts_node_pool.find(m_id);
+//     assert(mcts_it != mcts_node_pool.end());    
+//     node_pool_t search_node_pool = (mcts_it->second);
+
+//     oa << search_node_pool;
+//     return true;
+// }
 
 std::vector<double> MCTS::allQ(Agent &agent, hash_t hash)
 {
@@ -485,7 +540,7 @@ double MCTS::maxQ(Agent &agent, hash_t hash)
             context_.push_back(x);
         }
 
-        SearchNode *n = findNode(context_);
+        SearchNode *n = findNode(context_, m_id);
 
         if (n != NULL)
         {
@@ -531,7 +586,7 @@ action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
             context_.push_back(x);
         }
 
-        SearchNode *n = findNode(context_);
+        SearchNode *n = findNode(context_, m_id);
 
         if (n != NULL)
         {
@@ -575,9 +630,8 @@ action_t MCTS::search(boost::ptr_vector<Agent> &agents, hash_t hash, size_t n_th
 {
     boost::timer::cpu_timer timer;
 
-    // std::cout << hash.size() << "\n\n\n";
+    gbl_search_root = findOrCreateNode(hash, false, m_id);
 
-    gbl_search_root = findOrCreateNode(hash, false);
     if (gbl_search_root == NULL)
     {
         throw SearchNodeAllocFailException();
@@ -591,7 +645,7 @@ action_t MCTS::search(boost::ptr_vector<Agent> &agents, hash_t hash, size_t n_th
 
     for (size_t i = 0; i < n_threads; i++)
     {
-        threadpool[i] = new TreeSampler(agents[i], timer, mc_simulations);
+        threadpool[i] = new TreeSampler(agents[i], timer, mc_simulations, m_id);
     }
 
     for(size_t i = 0; i < n_threads; i++)
@@ -609,50 +663,51 @@ action_t MCTS::search(boost::ptr_vector<Agent> &agents, hash_t hash, size_t n_th
     action_t best_action = selectBestMCTSAction(agents[0], hash);
 
 
-    if (reset_)
-    {
-        assert(false);
-        node_pool_t::iterator it = search_node_pool.begin();
-        for(; it != search_node_pool.end(); ++it)
-        {
-            delete it->second;
-        }
-        search_node_pool.clear();
-    }
+    // NOTE: Deletion example
+    // if (reset_)
+    // {
+    //     assert(false);
+    //     mcts_pool_t::iterator mcts_it = mcts_node_pool.find(m_id);
+    //     assert(mcts_it != mcts_node_pool.end());
+        
+    //     node_pool_t search_node_pool = (mcts_it->second);
+    //     node_pool_t::iterator it = search_node_pool.begin();
+    //     for(; it != search_node_pool.end(); ++it)
+    //     {
+    //         delete it->second;
+    //     }
+    //     search_node_pool.clear();
+    //     mcts_node_pool.erase(mcts_it);
+    // }
+
+    // Ensure searches start from scratch.
+    // gbl_search_root = NULL;
 
     return best_action;
 
 }
 
 
-double MCTS::averageQ(void)
-{
-    node_pool_t::iterator it = search_node_pool.begin();
-    size_t tot_visits = 0;
-    double tot_Q = 0.0;
-    for(; it != search_node_pool.end(); ++it)
-    {
-        tot_Q      += (it->second)->expectation();
-        tot_visits += (it->second)->visits();
-    }
-
-    return tot_Q/double(tot_visits);
-}
-
-
 void MCTS::freeMemory(void) const
 {
-    node_pool_t::iterator it = search_node_pool.begin();
-    for(; it != search_node_pool.end(); ++it)
-    {
-        delete it->second;
-    }
-    search_node_pool.clear();
+    storage_map_t::iterator it = container.find(m_id);
+    assert(it != container.end());
+
+    // Erase memory within a NodeStorage
+    NodeStorage *ns = it->second;
+    ns->freeMemory();
+
+    // Remove NodeStorage variable from global
+    container.erase(it);
+
 }
 
 size_t MCTS::size(void)
 {
-    return search_node_pool.size();
+    storage_map_t::iterator it = container.find(m_id);
+    assert(it != container.end());
+    NodeStorage *ns = it->second;
+    return ns->size();
 }
 
 

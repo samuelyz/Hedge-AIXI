@@ -16,7 +16,10 @@ class IsPassengerLeft(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[2])] < self.obs[0]:
+        if self.obs[2] == 4:
+            return 0
+
+        if pos[int(self.obs[2])][1] < self.obs[1]:
             return 1
         return 0
 
@@ -37,7 +40,10 @@ class IsPassengerRight(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[2])] > self.obs[0]:
+        if self.obs[2] == 4:
+            return 0
+
+        if pos[int(self.obs[2])][1] > self.obs[1]:
             return 1
         return 0
 
@@ -58,7 +64,10 @@ class IsPassengerAbove(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[2])] < self.obs[1]:
+        if self.obs[2] == 4:
+            return 0
+
+        if pos[int(self.obs[2])][0] < self.obs[0]:
             return 1
         return 0
 
@@ -80,7 +89,10 @@ class IsPassengerBelow(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[2])] > self.obs[1]:
+        if self.obs[2] == 4:
+            return 0
+
+        if pos[int(self.obs[2])][0] > self.obs[0]:
             return 1
         return 0
 
@@ -107,7 +119,7 @@ class IsDestinationLeft(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[3])] < self.obs[0]:
+        if pos[int(self.obs[3])][1] < self.obs[1]:
             return 1
         return 0
 
@@ -128,7 +140,7 @@ class IsDestinationRight(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[3])] > self.obs[0]:
+        if pos[int(self.obs[3])][1] > self.obs[1]:
             return 1
         return 0
 
@@ -149,7 +161,7 @@ class IsDestinationAbove(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[3])] < self.obs[1]:
+        if pos[int(self.obs[3])][0] < self.obs[0]:
             return 1
         return 0
 
@@ -171,7 +183,7 @@ class IsDestinationBelow(Predicate):
     def evaluate(self):
         pos = [(0,0), (0,4), (1,0), (1,3)]
 
-        if pos[int(self.obs[3])] > self.obs[1]:
+        if pos[int(self.obs[3])][0] > self.obs[0]:
             return 1
         return 0
 

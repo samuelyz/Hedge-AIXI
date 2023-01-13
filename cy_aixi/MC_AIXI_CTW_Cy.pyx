@@ -24,7 +24,8 @@ cdef class Cy_MC_AIXI_CTW:
         return wrapper
 
     @staticmethod
-    cdef initialise(vector[float] rewards,
+    cdef initialise(size_t id,
+                    vector[float] rewards,
                     size_t n,
                     size_t horizon,
                     float discount_factor,
@@ -37,7 +38,8 @@ cdef class Cy_MC_AIXI_CTW:
                     unsigned int num_actions,
                     size_t sims):
 
-        _ptr = new MC_AIXI_CTW(rewards,
+        _ptr = new MC_AIXI_CTW(id,
+                               rewards,
                                n,
                                horizon,
                                discount_factor,
@@ -52,10 +54,6 @@ cdef class Cy_MC_AIXI_CTW:
 
         return Cy_MC_AIXI_CTW.from_ptr(_ptr, owner = True)
 
-    @staticmethod
-    cdef load(size_t sims, size_t n, string fname):
-        _ptr = new MC_AIXI_CTW(sims, n, fname)
-        return Cy_MC_AIXI_CTW.from_ptr(_ptr, owner = True)
 
     cdef bool _save(self, string fname):
         return self.aixi.save(fname)
@@ -101,9 +99,6 @@ cdef class Cy_MC_AIXI_CTW:
 
     cdef double _maxQ(self, const vector[symbol_t] &symbols):
         return self.aixi.maxQ(symbols)
-
-    cdef double _averageQ(self):
-        return self.aixi.averageQ()
 
     cdef void _freeMemory(self):
         self.aixi.freeMemory()
@@ -166,28 +161,27 @@ cdef class Cy_MC_AIXI_CTW:
         cdef vector[symbol_t] symlist = state
         return self._maxQ(symlist)
 
-    def averageQ(self):
-        return self._averageQ()
-
     def freeMemory(self):
         self._freeMemory()
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
 
-def MC_AIXI_PCTW(rewards,
-                    n,
-                    horizon,
-                    discount_factor,
-                    use_discount,
-                    explore_const,
-                    state_len,
-                    action_len,
-                    reward_len,
-                    maxReward,
-                    num_actions,
-                    sims):
+def MC_AIXI_PCTW(id,
+                rewards,
+                n,
+                horizon,
+                discount_factor,
+                use_discount,
+                explore_const,
+                state_len,
+                action_len,
+                reward_len,
+                maxReward,
+                num_actions,
+                sims):
 
-    CyAIXI = Cy_MC_AIXI_CTW.initialise(rewards,
+    CyAIXI = Cy_MC_AIXI_CTW.initialise(id,
+                                       rewards,
                                        n,
                                        horizon,
                                        discount_factor,
@@ -201,8 +195,3 @@ def MC_AIXI_PCTW(rewards,
                                        sims)
 
     return CyAIXI
-
-# def MC_AIXI_PCTW(sims, n, fname):
-#     f_ = fname.encode('utf-8')
-#     CyAIXI = Cy_MC_AIXI_CTW.load(sims, n, f_)
-#     return CyAIXI

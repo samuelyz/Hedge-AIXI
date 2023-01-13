@@ -3,7 +3,8 @@
 #include "mc_aixi_ctw.hpp"
 
 
-MC_AIXI_CTW::MC_AIXI_CTW(std::vector<reward_t> rewards,
+MC_AIXI_CTW::MC_AIXI_CTW(size_t id,
+                         std::vector<reward_t> rewards,
                          size_t n,
                          size_t horizon,
                          float discount_factor,
@@ -16,54 +17,57 @@ MC_AIXI_CTW::MC_AIXI_CTW(std::vector<reward_t> rewards,
                          unsigned int num_actions,
                          size_t sims)   
 {
+    m_id = id;
+
     for (size_t i=0; i < n; i++)
     {
         m_agents.push_back(new Agent(i, rewards, state_len, action_len, 
                         reward_len, horizon, discount_factor, use_discount, 
                         explore_const, maxReward, num_actions));
     }
-    mcts = new MCTS(sims);
+    mcts = new MCTS(sims, m_id);
 }
 
 
 // Loading just the CTW.
-MC_AIXI_CTW::MC_AIXI_CTW(size_t sims, size_t n, const std::string &fname)
-{
-    // Process save file name
-    std::string ctw_name = fname;
-    ctw_name.append(".ctw");
+// MC_AIXI_CTW::MC_AIXI_CTW(size_t sims, size_t n, const std::string &fname)
+// {
+//     // Process save file name
+//     std::string ctw_name = fname;
+//     ctw_name.append(".ctw");
 
-    std::string mcts_name = fname;
-    mcts_name.append(".mcts");
+//     std::string mcts_name = fname;
+//     mcts_name.append(".mcts");
 
-    // Load agents
-    m_agents.push_back(new Agent(ctw_name));
-    for (size_t i = 1; i < n; i++)
-    {
-        m_agents.push_back(new Agent(m_agents[0], i));
-    }
+//     // Load agents
+//     m_agents.push_back(new Agent(ctw_name));
+//     for (size_t i = 1; i < n; i++)
+//     {
+//         m_agents.push_back(new Agent(m_agents[0], i));
+//     }
 
-    for (auto ai : m_agents)
-    {
-        std::cout << ai.id() << " " << ai.modelSize() << "\n";
-    }
+//     for (auto ai : m_agents)
+//     {
+//         std::cout << ai.id() << " " << ai.modelSize() << "\n";
+//     }
 
-    // Load MCTS
-    mcts = new MCTS(sims, mcts_name);
-}
+//     // Load MCTS
+//     mcts = new MCTS(sims, mcts_name);
+// }
 
 
 bool MC_AIXI_CTW::save(const std::string &fname)
 {
-    std::string filename = fname;
-    filename.append(".ctw");
-    bool ctw_save  = m_agents[0].save(filename);
+    // std::string filename = fname;
+    // filename.append(".ctw");
+    // bool ctw_save  = m_agents[0].save(filename);
 
 
-    filename = fname;
-    filename.append(".mcts");
-    bool mcts_save = mcts->save(filename);
-    return ctw_save && mcts_save;
+    // filename = fname;
+    // filename.append(".mcts");
+    // bool mcts_save = mcts->save(filename);
+    // return ctw_save && mcts_save;
+    return 0;
 }
 
 
@@ -185,9 +189,4 @@ double MC_AIXI_CTW::maxQ(hash_t hash_)
 {
     double Q = mcts->maxQ(m_agents[0], hash_);
     return Q;
-}
-
-double MC_AIXI_CTW::averageQ(void)
-{
-    return mcts->averageQ();
 }

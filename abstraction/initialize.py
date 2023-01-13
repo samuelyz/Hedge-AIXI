@@ -51,10 +51,14 @@ def init_taxi2(env_cfg):
     env = CustomTaxi(env_cfg)
     predicates = []
 
-    for n in range(4):
-        predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
-    
     predicates += [PassengerPickedUp()]
+
+    for n in range(2):
+        predicates += [yDistToPassenger(n), yDistToDestination(n)]
+
+    for n in range(4):
+        predicates += [xDistToPassenger(n), xDistToDestination(n)]
+
 
     for eta in np.arange(0.1, 0.4, 0.05):
         for n in range(4):
@@ -79,7 +83,6 @@ def init_taxi3(env_cfg):
                    IsDestinationRight(),
                    IsDestinationAbove(),
                    IsDestinationBelow(),
-                   PassengerPickedUp(),
                    PassengerPickedUp()
                 ]
 
@@ -103,12 +106,12 @@ def init_taxi_predicates(env_cfg):
     
     predicates += [PassengerPickedUp()]
 
-    for eta in np.arange(0.3, 0.5, 0.05):
-        for n in range(4):
-            predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
+    # for eta in np.arange(0.3, 0.5, 0.05):
+    #     for n in range(4):
+    #         predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
 
 
-    predicates += [RandomBit() for i in range(64)]
+    predicates += [RandomBit() for i in range(10)]
 
     if __DEBUG__:
         print(f"Num predicates: {len(predicates)}")

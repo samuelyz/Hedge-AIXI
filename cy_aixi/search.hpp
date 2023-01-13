@@ -16,14 +16,32 @@
 #include "pipsqueak.hpp"
 #include "agent.hpp"
 
+class NodeStorage;
 class SearchNode;
 class MCTS;
 class TreeSampler;
 
 
 typedef std::map<hash_t, SearchNode *> node_pool_t;
+typedef std::map<size_t, NodeStorage *> storage_map_t; 
 
 const boost::timer::nanosecond_type oneSecond(1000000000LL);
+
+
+class NodeStorage
+{
+    public:
+        NodeStorage(void){};
+        SearchNode *findOrCreateNode(hash_t hash, bool is_chance_node);
+        SearchNode *findNode(hash_t hash);
+        void freeMemory(void);
+        size_t size(void);
+    
+    private:
+        node_pool_t m_pool;
+};
+
+
 
 class SearchNode
 {
@@ -33,14 +51,14 @@ class SearchNode
         SearchNode(hash_t  hash, bool is_chance_node);
         void set_mean(reward_t reward);
         void increment_visits(void);
-        double bestQ(Agent &agent, randgen_t &rng) const;
-        action_t selectAction(Agent &agent, randgen_t &rng) const;
         double expectation(void) const;
         size_t visits(void) const;
         bool is_chance_node(void) const;
         hash_t hash(void) const;
 
-        reward_t sample(Agent &agent, randgen_t &rng, unsigned int dfr);
+        double bestQ(size_t id, Agent &agent, randgen_t &rng) const;
+        action_t selectAction(size_t id, Agent &agent, randgen_t &rng) const;
+        reward_t sample(size_t id, Agent &agent, randgen_t &rng, unsigned int dfr);
 
         void update(reward_t reward);
         void lock(void);
@@ -50,7 +68,6 @@ class SearchNode
         void serialize(Archive &ar, const unsigned int version);
 
     private:
-
         SearchNode(){};
 
         hash_t m_hash;
@@ -74,23 +91,23 @@ inline void SearchNode::serialize(Archive &ar, const unsigned int version)
 class MCTS
 {
     public:
-        MCTS(size_t sims);
-
-        // This constructor constructs node map from file.
-        MCTS(size_t sims, const std::string &fname);
+        MCTS(size_t sims, size_t id);
         
         action_t search(boost::ptr_vector<Agent> &agents, hash_t hash, size_t n_threads, int reset_);
         action_t selectBestMCTSAction(Agent &agent, hash_t hash);
         size_t size(void);
         void freeMemory(void) const;
-        bool save(const std::string &fname) const;
         std::vector<double> allQ(Agent &agent, hash_t hash);
         std::vector<double> visitCounts(void);
         std::vector<double> foundNode(void);
         double maxQ(Agent &agent, hash_t hash);
-        double averageQ(void);
+
+        // This constructor constructs node map from file.
+        // MCTS(size_t sims, const std::string &fname);
+        // bool save(const std::string &fname) const;
 
     private:
+        size_t m_id;
         size_t mc_simulations;
         std::vector<double> m_Q_values;
         std::vector<double> m_visits;
@@ -104,7 +121,7 @@ class MCTS
 class TreeSampler
 {
     public:
-        TreeSampler(Agent &agent, boost::timer::cpu_timer &timer, size_t sims);
+        TreeSampler(Agent &agent, boost::timer::cpu_timer &timer, size_t sims, size_t mcts_id);
 
         static void init(void);
 
@@ -113,6 +130,7 @@ class TreeSampler
         void operator()(void);
 
     private:
+        size_t m_search_id;
         Agent &m_agent;
         randsrc_t m_rng;
         randgen_t m_gen;

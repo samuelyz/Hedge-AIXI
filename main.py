@@ -30,7 +30,7 @@ def make_directory(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("-e", "--environment", help="environment name")
-    # parser.add_argument("-a", "--agent", help="agent name")
+    parser.add_argument("-a", "--agent", help="agent name")
     parser.add_argument("-f", "--folder", help="experiment name")
     parser.add_argument("-t", "--timesteps", help="timesteps")
 
@@ -45,21 +45,16 @@ if __name__ == "__main__":
         }
     )
 
+    # Setup env
     env, preds, env_cfg = generate_environment(args.environment)
-    agent, agent_cfg = setup_hedge_agent(args.environment, env, preds, run_cfg)
 
-    # del agent_cfg["model_generator"] # Cannot be JSONed
+    # Setup agent
+    if (args.agent).lower() == "hedgeaixi":
+        agent, agent_cfg = setup_hedge_agent(args.environment, env, preds, run_cfg)
+    elif (args.agent).lower() == "phiaixi":
+        agent, agent_cfg = setup_phi_agent(args.environment, env, preds, run_cfg)
+    elif (args.agent).lower() == "utree":
+        agent, agent_cfg = setup_utree_agent(args.environment, env, preds, run_cfg)
 
-    # cfg = AttrDict(
-    #     {
-    #         "agent_cfg"     : agent_cfg,
-    #         "env_cfg"       : env_cfg,
-    #         "run_cfg"       : run_cfg
-    #     }
-    # )
-
-    # config_file = f"{folder}/config.json"
-    # with open(config_file, "w") as f:
-    #     json.dump(cfg, f)
-
+    # Run
     train(agent, env, run_cfg, folder, display_= True, log_ = True)

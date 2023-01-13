@@ -12,7 +12,8 @@ cdef extern from "mc_aixi_ctw.hpp":
         Off, On
 
     cdef cppclass MC_AIXI_CTW:
-        MC_AIXI_CTW(vector[float] rewards,
+        MC_AIXI_CTW(size_t id,
+                    vector[float] rewards,
                     size_t n,
                     size_t horizon,
                     float discount_factor,
@@ -24,8 +25,6 @@ cdef extern from "mc_aixi_ctw.hpp":
                     double maxReward,
                     unsigned int num_actions, 
                     size_t sims) except +
-
-        MC_AIXI_CTW(size_t sims, size_t n, const string fname)
 
         bool save(const string fname)
 
@@ -58,5 +57,3 @@ cdef extern from "mc_aixi_ctw.hpp":
         vector[double] foundNode()
 
         double maxQ(vector[symbol_t] &symbols)
-
-        double averageQ()

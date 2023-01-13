@@ -77,7 +77,7 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
                 "max_reward"    : max(env.reward_space),
                 "horizon"       : 14,
                 "discount"      : 0.99,
-                "use_discount"  : 0,
+                "use_discount"  : 1,
                 "explore_rate"  : 0.999,
                 "explore_decay" : 0.9999,
                 "base_rate"     : 0.03,
@@ -98,21 +98,22 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
                 "min_split"         : 0.01,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
-                "p"                 : 0.1,
+                "p"                 : 1.0,
+                "increment"         : 0.1,
                 "pretrain"          : True
             }
         )
 
-        ExpGenerator = SampleGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
+        ExpGenerator = ScheduledGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
 
-        M = 6
+        M = 2
 
         agent_cfg = AttrDict(
             {
                 "model_generator"   : ExpGenerator,
                 "n_models"          : M,
                 "eta"               : np.sqrt(8 * np.log(M) / run_cfg.steps),
-                "update_t"          : 4000,
+                "update_t"          : int(1e6),
                 "num_actions"       : env.num_actions,
                 "explore_rate"      : 0.9995,
                 "explore_decay"     : 0.99998,
@@ -299,24 +300,25 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
 def setup_phi_agent(env_name, env, predicates, run_cfg):
     abs_cfg = AttrDict(
         {
-            "predicates"    : predicates[:17]
+            "predicates"    : predicates[:20]
         }
     )
 
     agent_cfg = AttrDict(
         {
+            "id"            : 0,
             "seed"          : 5701659,
             "num_actions"   : env.num_actions,
             "Abstraction"   : Abstraction(abs_cfg),
             "reward_bits"   : 6,
             "min_reward"    : min(env.reward_space),
             "max_reward"    : max(env.reward_space),
-            "horizon"       : 14,
+            "horizon"       : 10,
             "discount"      : 0.99,
             "use_discount"  : 0,
             "explore_rate"  : 0.9995,
             "explore_decay" : 0.99997,
-            "base_rate"     : 0.03,
+            "base_rate"     : 0.01,
             "explore_bias"  : 2,
             "mc_sims"       : 50,
             "n_threads"     : 10
@@ -328,8 +330,43 @@ def setup_phi_agent(env_name, env, predicates, run_cfg):
     return agent, agent_cfg
 
 
+"""
+- how often to add splits: try 1000, 4000?
+- how many splits to add each time?
+- 
+
+"""
+
 def setup_utree_agent(env_name, env, predicates, run_cfg):
-    pass
+    abs_cfg     = AttrDict({"predicates"    : predicates})
+
+    if env_name == "Taxi":
+        agent_cfg   = AttrDict(
+            {
+                "id"            : 0,
+                "seed"          : 5701659,
+                "num_actions"   : env.num_actions,
+                "Abstraction"   : Abstraction(abs_cfg),
+                "nsplits"       : len(abs_cfg.predicates),
+                "eval_method"   : "utree",
+                "discount"      : 0.99,
+                "explore_rate"  : 0.9995,
+                "explore_decay" : 0.99997,
+                "base_rate"     : 0.03,
+                "update_t"      : 100,
+                "num_useful"    : 20,
+                "p"             : 0.1,
+                "increment"     : 0.05
+            }
+        )
+
+    else:
+        print("Other envs not implemented for utree.")
+        sys.exit(1)
+
+    agent = Phi_UTree(agent_cfg)
+
+    return agent, agent_cfg
 
 
 

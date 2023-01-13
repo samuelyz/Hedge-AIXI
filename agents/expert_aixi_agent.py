@@ -49,7 +49,7 @@ class HedgeAIXI(Agent):
         self.Q_t                = np.zeros((self.M, self.num_actions))
         self.visit_t            = np.zeros((self.M, self.num_actions))
         self.found_t            = np.zeros((self.M, self.num_actions))
-        self.bQ_t               = np.zeros(self.M)
+        self.bQ_t               = np.zeros(self.num_actions)
 
         self.information        = ""
 
@@ -125,8 +125,6 @@ class HedgeAIXI(Agent):
 
         self.model_generator.update()
 
-        # input("c..")
-
         self.total_reward += reward
         self.age += 1
 
@@ -140,7 +138,7 @@ class HedgeAIXI(Agent):
             self.Q_t = np.zeros((self.M, self.num_actions))
             self.visit_t = np.zeros((self.M, self.num_actions))
             self.found_t = np.zeros((self.M, self.num_actions))
-            self.bQ_t = np.zeros(self.M)
+            self.bQ_t = np.zeros(self.num_actions)
 
         else:
             self.explored = False
@@ -164,11 +162,11 @@ class HedgeAIXI(Agent):
             assert(Q.shape == (self.M, self.num_actions)), f"{Q.shape} vs. {((self.M, self.num_actions))}"
             
             # Formulate mixture Q function and pick best.
-            bayes_Q     = exp_normalize(self.log_weights).dot(Q)
-            self.Q_t    = Q
+            bayes_Q      = exp_normalize(self.log_weights).dot(Q)
+            self.Q_t     = Q
             self.visit_t = visits
             self.found_t = found_
-            self.bQ_t   = bayes_Q
+            self.bQ_t    = bayes_Q
 
             if __DEBUG__:
                 with np.printoptions(precision=2):
@@ -194,6 +192,12 @@ class HedgeAIXI(Agent):
     def info(self):
         return self.information
 
+    def get_expert_ages(self):
+        return [self.models[i].age for i in range(self.M)]
+
+    def best_expert_age(self):
+        k = np.argmax(self.log_weights)
+        return self.models[k].age
 
 # TODO: MarkovHedgePhiAIXI for non-stationary environments.
 class MarkovHedgeAIXI(Agent):

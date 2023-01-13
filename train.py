@@ -21,6 +21,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
     rewards_10k       = []
     avg_rewards       = []
     avg_prob          = []
+    best_expert_age   = []
 
     episode_t         = 0
     while agent.age < cfg.steps:
@@ -51,6 +52,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
                                 np.mean(rewards_10k[-5000:]),
                                 np.mean(rewards_10k),
                                 agent.mean_reward()])
+            # best_expert_age.append(agent.best_expert_age())
 
             if len(avg_prob) > 500:
                 avg_prob.pop(0)
@@ -70,6 +72,9 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
 
             state = next_state
 
+            # if not agent.explored:
+            #     input("here..")
+
             if __DEBUG__:
                 if agent.age % 1000 == 0:
                     input("c..")
@@ -85,6 +90,8 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
                 df.to_csv(f"{folder}/episode_actions.csv")
                 df = pd.DataFrame(avg_rewards)
                 df.to_csv(f"{folder}/avg_rewards.csv")
+                df = pd.DataFrame(best_expert_age)
+                df.to_csv(f"{folder}/best_expert_age.csv")
 
 
         episode_durations.append(t)
