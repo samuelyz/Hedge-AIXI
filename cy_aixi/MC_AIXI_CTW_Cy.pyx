@@ -93,6 +93,12 @@ cdef class Cy_MC_AIXI_CTW:
     cdef vector[double] _allQ(self, const vector[symbol_t] &symbols):
         return self.aixi.allQ(symbols)
 
+    cdef vector[double] _visitCounts(self):
+        return self.aixi.visitCounts()
+
+    cdef vector[double] _foundNode(self):
+        return self.aixi.foundNode()
+
     cdef double _maxQ(self, const vector[symbol_t] &symbols):
         return self.aixi.maxQ(symbols)
 
@@ -149,6 +155,12 @@ cdef class Cy_MC_AIXI_CTW:
     def allQ(self, state):
         cdef vector[symbol_t] symlist = state
         return self._allQ(symlist)
+
+    def visitCounts(self):
+        return self._visitCounts()
+
+    def foundNode(self):
+        return self._foundNode()
 
     def maxQ(self, state):
         cdef vector[symbol_t] symlist = state

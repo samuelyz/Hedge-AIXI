@@ -1,6 +1,7 @@
 import pretty_errors
 import os
 import sys
+import json
 import argparse
 import logging
 PROJECT_ROOT = os.path.realpath(os.path.join(os.pardir, os.pardir))
@@ -9,7 +10,7 @@ sys.path.insert(0, PROJECT_ROOT)
 from attrdict import AttrDict
 
 from train import train
-from agents.generate_agent import generate_agent
+from agents.generate_agent import *
 from environments.generate_env import generate_environment
 
 
@@ -29,7 +30,7 @@ def make_directory(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("-e", "--environment", help="environment name")
-    parser.add_argument("-a", "--agent", help="agent name")
+    # parser.add_argument("-a", "--agent", help="agent name")
     parser.add_argument("-f", "--folder", help="experiment name")
     parser.add_argument("-t", "--timesteps", help="timesteps")
 
@@ -45,6 +46,20 @@ if __name__ == "__main__":
     )
 
     env, preds, env_cfg = generate_environment(args.environment)
-    agent, agent_cfg = generate_agent(args.agent, env, preds, run_cfg)
+    agent, agent_cfg = setup_hedge_agent(args.environment, env, preds, run_cfg)
+
+    # del agent_cfg["model_generator"] # Cannot be JSONed
+
+    # cfg = AttrDict(
+    #     {
+    #         "agent_cfg"     : agent_cfg,
+    #         "env_cfg"       : env_cfg,
+    #         "run_cfg"       : run_cfg
+    #     }
+    # )
+
+    # config_file = f"{folder}/config.json"
+    # with open(config_file, "w") as f:
+    #     json.dump(cfg, f)
 
     train(agent, env, run_cfg, folder, display_= True, log_ = True)

@@ -2,6 +2,187 @@ import numpy as np
 from abstraction.predicates import Predicate
 import util
 
+
+
+
+class IsPassengerLeft(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[2])] < self.obs[0]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsPassengerLeft"
+
+class IsPassengerRight(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[2])] > self.obs[0]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsPassengerRight"
+
+class IsPassengerAbove(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[2])] < self.obs[1]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsPassengerAbove"
+    
+
+class IsPassengerBelow(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[2])] > self.obs[1]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsPassengerBelow"
+
+
+
+
+
+
+
+class IsDestinationLeft(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[3])] < self.obs[0]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsDestinationLeft"
+
+class IsDestinationRight(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[3])] > self.obs[0]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsDestinationRight"
+
+class IsDestinationAbove(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[3])] < self.obs[1]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsDestinationAbove"
+    
+
+class IsDestinationBelow(Predicate):
+
+    def __init__(self) -> None:
+        self.obs = None
+    
+    def update_percept(self, obs, reward, info_=None):
+        self.obs = obs
+
+    def evaluate(self):
+        pos = [(0,0), (0,4), (1,0), (1,3)]
+
+        if pos[int(self.obs[3])] > self.obs[1]:
+            return 1
+        return 0
+
+    def clear(self):
+        self.obs = None
+
+    def __repr__(self) -> str:
+        return f"IsDestinationBelow"
+
+
+
 class PassengerPickedUp(Predicate):
 
     def __init__(self) -> None:

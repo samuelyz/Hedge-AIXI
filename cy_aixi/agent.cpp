@@ -215,7 +215,6 @@ void Agent::update(const std::vector<symbol_t> &symbols)
         if (i < m_state_len) state_symbols.push_back(symbols[i]);
         else reward_symbols.push_back(symbols[i]);
     }
-
     reward_ctw->update(reward_symbols);
     state_ctw->update(state_symbols);
 }
@@ -243,10 +242,16 @@ std::vector<symbol_t> Agent::getCurrentContext(void)
     return reward_ctw->getCurrentContext();
 }
 
-void Agent::printContexts(void)
+void Agent::printRewardContexts(void)
 {
     reward_ctw->printContexts();
 }
+
+void Agent::printStateContexts(void)
+{
+    state_ctw->printContexts();
+}
+
 
 void Agent::clearContext(void)
 {

@@ -45,6 +45,8 @@ class MC_AIXI_CTW
         size_t modelSize(void);
         size_t mctsSize(void);
         std::vector<double> allQ(hash_t hash_);
+        std::vector<double> visitCounts(void);
+        std::vector<double> foundNode(void);
         double maxQ(hash_t hash_);
         double averageQ(void);
 

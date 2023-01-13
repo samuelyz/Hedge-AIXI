@@ -25,7 +25,10 @@ class PhiAIXI(PhiAgent):
         self.reward_len      = cfg.reward_bits
         self.min_reward      = cfg.min_reward
         self.max_reward      = cfg.max_reward
-        self.prev_state      = list(np.random.randint(2, size=(self.state_len)))
+
+        self.Q_t             = np.zeros(self.num_actions)
+        self.visit_t         = np.zeros(self.num_actions)
+        self.information     = ""
 
         # MCTS Parameters
         self.horizon         = cfg.horizon
@@ -37,6 +40,7 @@ class PhiAIXI(PhiAgent):
         self.explore_bias    = cfg.explore_bias
         self.mc_sims         = cfg.mc_sims
         self.n_threads       = cfg.n_threads
+
 
         # NOTE: max_reward here is not used in cpp
         self.model = MC_AIXI_PCTW([x for x in range(np.power(2, self.reward_len))],
@@ -57,13 +61,13 @@ class PhiAIXI(PhiAgent):
     def encode_reward(self, reward):
         bracket = (self.max_reward - self.min_reward + 1) / np.power(2, self.reward_len)
         r_encoding = int((reward - self.min_reward) / bracket)
+
         return util.encode(r_encoding, self.reward_len)
 
 
     def get_state(self, action, obs, reward, info_ = None):
         if action != None:
             self.Abstraction.update_action(action)
-
         self.Abstraction.update_percept(obs, reward, info_)
         return self.Abstraction.get_state()
 
@@ -80,6 +84,8 @@ class PhiAIXI(PhiAgent):
 
 
     def search(self, state):
+        # ?
+        # self.model.updateContext(state) 
         self.model.search(state, self.n_threads, 0)
 
 
@@ -87,9 +93,21 @@ class PhiAIXI(PhiAgent):
         if self.rng.random() < self.explore_rate:
             action = self.random_action()
             self.explored = True
+
+            self.Q_t = np.zeros(self.num_actions)
+            self.visit_t = np.zeros(self.num_actions)
+
         else:
             action = self.model.search(state, self.n_threads, 0)
             self.explored = False
+
+            self.Q_t = np.array(self.getQ(state))
+            self.visit_t = np.array(self.getVisitCounts())
+
+        with np.printoptions(precision=2, suppress=True):
+            msg = f"Q               = {self.Q_t}\n" + \
+                  f"Visits          = {self.visit_t}\n"
+            self.information = msg
 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
 
@@ -109,9 +127,14 @@ class PhiAIXI(PhiAgent):
     def getQ(self, state):
         return self.model.allQ(state)
 
+    def getVisitCounts(self):
+        return self.model.visitCounts()
+
+    def getFoundNode(self):
+        return self.model.foundNode()
 
     def info(self):
-        return ""
+        return self.information
 
 
     def reset(self):

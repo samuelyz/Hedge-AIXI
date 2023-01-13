@@ -82,7 +82,8 @@ class Agent
         void updateContext(const std::vector<symbol_t> &context_);
         void updateCurrentContext(const std::vector<symbol_t> &symbols);
         std::vector<symbol_t> getCurrentContext(void);
-        void printContexts(void);
+        void printRewardContexts(void);
+        void printStateContexts(void);
         void clearContext(void);
         std::vector<double> predict(const std::vector<symbol_t> &symbols);
         std::vector<symbol_t> genPercept(void);

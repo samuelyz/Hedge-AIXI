@@ -46,171 +46,15 @@ class FeatureHolder:
 class Generator:
     
     def __init__(self, cfg) -> None:
-        pass
-
-    def get_state(self, action, obs, reward, info_ = None):
-        pass    
-
-    def update(self):
-        pass
-
-    def initialise(self, K):
-        pass
-
-    def generate_models(self, n):
-        pass
-
-
-
-class ExpertGenerator(Generator):
-
-    def __init__(self, cfg) -> None:
-
-        self.feature_holder = FeatureHolder(cfg)
-        self.n_samples      = cfg.get("n_samples", 1000)
-        self.model_size     = cfg.get("model_size", 16)
-        self.seed           = cfg.get("seed", 123)
-        self.n_trees        = cfg.get("n_trees", 200)
-        self.min_split      = cfg.get("min_split", 0.01)
-        self.num_actions    = cfg.num_actions
-        self.expert_cfg     = cfg.expert_cfg
-
-        self.prev_state     = None
-        self.next_state     = [0 for i in range(len(cfg.predicates))]
-        self.reward         = None
-        self.action         = None
-        self.X              = []
-        self.Y              = []
-
-
-    def get_state(self, action, obs, reward, info_ = None):
-        state = self.feature_holder.get_state(action, obs, reward, info_)
-        self.prev_state = self.next_state
-        self.action     = action
-        self.reward     = reward
-        self.next_state = state
-        return state
-
-    def update(self):
-        self.X.append(self.prev_state)
-        self.Y.append(self.reward)
-
-        print(f"{self.prev_state[3:]} -> {self.reward}")
-
-    def initialise(self, K):
-        return {k:v for k, v in enumerate(self.generate_models(K))}
- 
-    def generate_models(self, n):
-        if len(self.X) == 0:
-            features = self.feature_holder.features
-            models = []
-            for i in range(n):
-                indices = np.random.choice(range(len(features)),
-                                           size = self.model_size,
-                                           replace = False)
-                preds = [features[x] for x in indices]
-
-                abs_cfg                   = AttrDict({"predicates": copy.deepcopy(preds)})
-                expert_cfg                = copy.deepcopy(self.expert_cfg)
-                expert_cfg["seed"]        = self.seed
-                expert_cfg["Abstraction"] = Abstraction(abs_cfg)
-
-                models.append(PhiAIXI(expert_cfg))
-
-            return models
-
-        else:
-            clf_ = RandomForestClassifier(random_state = self.seed,
-                                        n_estimators = self.n_trees,
-                                        # min_samples_split = self.min_split,
-                                        max_depth=4,
-                                        criterion = "entropy")
-
-            clf_.fit(self.X, self.Y)
-            w = clf_.feature_importances_ / np.sum(clf_.feature_importances_)
-
-            feature_weights = []
-            features = self.feature_holder.features
-            for i in range(len(features)):
-                feature_weights.append((features[i], w[i]))
-
-            if __SUB_DEBUG__:
-                fw = sorted(feature_weights, key=lambda x:x[1], reverse=True)
-                for f in fw:
-                    print(f)
-                input("eg..")
-
-            models = []
-
-            for i in range(n):
-                try:
-                    size_ = int(min(np.sum(w > 0), self.model_size))
-                    bag_ = np.random.choice(range(len(feature_weights)),
-                                            size=size_,
-                                            p=w,
-                                            replace=False)
-                except Exception as e:
-                    print(w)
-                    raise(e)
-
-                sample_ = [feature_weights[k] for k in bag_]
-                sample_ = sorted(sample_, key=lambda x:x[1], reverse=True)
-                preds = [x[0] for x in sample_]
-
-                abs_cfg                   = AttrDict({"predicates": preds})
-                expert_cfg                = copy.deepcopy(self.expert_cfg)
-                expert_cfg["seed"]        = self.seed
-                expert_cfg["Abstraction"] = Abstraction(abs_cfg)
-
-                models.append(PhiAIXI(expert_cfg))
-
-            self.clear()
-
-            return models
-
-    def clear(self):
-        if len(self.X) >= self.n_samples:
-            self.X = []
-            self.Y = []
-
-
-def initialize_expert_generator(ExpGenerator, env, gen_cfg, random_ = False):
-    if random_:
-        return ExpGenerator
-    else:
-        p_obs = None
-        p_reward = None
-        obs, info_ = env.reset()
-        ExpGenerator.get_state(None, obs, 0, info_)
-        for t in range(1, gen_cfg.n_samples):
-            action = np.random.choice(env.num_actions)
-            obs, reward, done, trunc, _ = env.step(action)
-            ExpGenerator.get_state(action, obs, reward, info_)
-            ExpGenerator.update()
-
-            print(f"[{p_obs}, {p_reward}], {action}    -> {reward}, {obs}")
-            input("c..")
-
-            p_obs = obs
-            p_reward = reward
-
-    return ExpGenerator
-
-
-class TestGenerator(Generator):
-
-    def __init__(self, cfg) -> None:
         self.predicates     = cfg.predicates
         self.expert_cfg     = cfg.expert_cfg
         self.num_features   = len(self.predicates)
         self.useful_set     = cfg.num_useful
-        self.counter        = 0
-        self.p              = cfg.p
         self.pretrain       = cfg.pretrain
 
         self.next_model     = None
         self.prev_state     = None
-        self.next_state     = [0 for i in range(len(cfg.predicates))]
+        self.next_state     = None
         self.reward         = None
         self.action         = None
 
@@ -230,13 +74,14 @@ class TestGenerator(Generator):
             self.action     = action
             self.reward     = reward
             self.next_state = state
-            return state
-
+            return state 
 
     def update(self):
         if self.pretrain:
             assert(self.action != None)
+            assert(len(self.prev_state) == len(self.next_model.Abstraction.predicates)), f"{len(self.prev_state)}, {len(self.next_model.Abstraction.predicates)}"
             self.next_model.model_update(self.prev_state, self.action, self.next_state, self.reward)
+
 
     def get_expert(self):
         assert(self.next_model != None)
@@ -245,10 +90,44 @@ class TestGenerator(Generator):
         return model
 
     def generate_models(self, n):
+        pass
+
+
+
+class SampleGenerator(Generator):
+
+    def __init__(self, cfg) -> None:
+        self.predicates     = cfg.predicates
+        self.expert_cfg     = cfg.expert_cfg
+        self.num_features   = len(self.predicates)
+        self.useful_set     = cfg.num_useful
+        self.counter        = 0
+        self.p1             = [0.7, 0.15, 0.1, 0.05, 0] # [0.15, 0.39, 0.3, 0.15, 0.01]
+        self.p2             = [0.05, 0.35, 0.3, 0.2, 0.1]
+        self.dists          = [q for q in np.arange(0.2, 1.1, 0.2)]
+        self.pretrain       = cfg.pretrain
+
+        self.next_model     = None
+        self.prev_state     = None
+        self.next_state     = [0 for i in range(len(cfg.predicates))]
+        self.reward         = None
+        self.action         = None
+
+
+    def generate_models(self, n):
         models = []
+
+        if self.counter < 12: # 5:
+            w = self.p1
+        else:
+            w = self.p2
+
         for i in range(n):
-            useful_ = np.random.choice(range(self.useful_set), size=int(self.useful_set * self.p), replace=False)
-            remain_ = np.random.choice(range(self.useful_set, self.num_features), size=int(self.useful_set * (1-self.p)), replace=False)
+            k = np.random.choice(range(len(self.dists)), p=w)
+            q = self.dists[k]
+            U = int(self.useful_set * q)
+            useful_ = np.random.choice(range(self.useful_set), size = U, replace=False)
+            remain_ = np.random.choice(range(self.useful_set, self.num_features), size=(self.useful_set - U), replace=False)
             preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
             abs_cfg                   = AttrDict({"predicates": preds})
             expert_cfg                = copy.deepcopy(self.expert_cfg)
@@ -259,11 +138,66 @@ class TestGenerator(Generator):
 
         self.counter += 1
 
-        if self.counter == 5:
-            self.p = 1.0
+        return models
+        
 
-        # if (self.counter % 2) == 0:
-        #     self.p = min(1.0, self.p + 0.1)
+class SEIR_Sample_Generator(Generator):
 
+    def __init__(self, cfg) -> None:
+        super().__init__(cfg)
+        self.splits = [20, 32]
+
+    def generate_models(self, n):
+        models = []
+        for i in range(n):
+            n1 = int(self.num_features * 0.4)
+            t1 = np.random.choice(range(self.splits[0]), size=n1, replace=False)
+            t2 = np.random.choice(range(self.splits[0], self.splits[1]), size=n1, replace=False)
+            n2 = self.num_features - n1
+            t3 = np.random.choice(range(self.splits[1], self.splits[2]), size=n2, replace=False)
+
+            preds = [self.predicates[x] for x in t1+t2+t3]
+            # print("here")
+            # for p in preds:
+            #     print(p)
+            # input("c..")
+            abs_cfg                   = AttrDict({"predicates": preds})
+            expert_cfg                = copy.deepcopy(self.expert_cfg)
+            expert_cfg["seed"]        = 123
+            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+
+            models.append(PhiAIXI(expert_cfg))
+
+        return models
+
+class ScheduledGenerator(Generator):
+
+    def __init__(self, cfg) -> None:
+        super().__init__(cfg)
+        self.counter        = 0
+        self.p              = cfg.p
+        self.increment      = cfg.increment
+        self.pretrain       = cfg.pretrain
+
+
+    def generate_models(self, n):
+        models = []
+        for i in range(n):
+            U = max(1, int(self.useful_set * self.p))
+            useful_ = np.random.choice(range(self.useful_set), size=U, replace=False)
+            remain_ = np.random.choice(range(self.useful_set, self.num_features), size=(self.useful_set - U), replace=False)
+
+            preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
+            abs_cfg                   = AttrDict({"predicates": preds})
+            expert_cfg                = copy.deepcopy(self.expert_cfg)
+            expert_cfg["seed"]        = 123
+            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+
+            models.append(PhiAIXI(expert_cfg))
+
+        self.counter += 1
+
+
+        self.p = min(self.p + self.increment, 1.0)
 
         return models

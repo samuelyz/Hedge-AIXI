@@ -14,7 +14,7 @@ from itertools import count
 
 
 def train(agent, env, cfg, folder, display_ = False, log_ = True):
-    episode_durations = []
+    episode_durations = [500]
     episode_rewards   = []
     episode_probs     = []
     episode_actions   = []
@@ -30,6 +30,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
         reward = 0
         state = agent.get_state(action, obs, reward, info_)
 
+
         probs    = []
         rewards  = []
         actions  = []
@@ -38,7 +39,6 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
             action = agent.policy(state)
             obs, reward, done, trunc, _ = env.step(action)
             next_state = agent.get_state(action, obs, reward, info_)
-            
             percept_prob = agent.predict(state, action, next_state, reward)
             agent.model_update(state, action, next_state, reward)
 
@@ -57,7 +57,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
             if len(rewards_10k) > 10000:
                 rewards_10k.pop(0)
 
-            msg = log_msg(avg_prob, rewards_10k, episode_t, t, (done or trunc), start_time, agent,
+            msg = log_msg(avg_prob, rewards_10k, episode_t, episode_durations, t, (done or trunc), start_time, agent,
                         env, percept_prob, action, obs, reward)
             if display_:
                 print(msg)
@@ -86,6 +86,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
                 df = pd.DataFrame(avg_rewards)
                 df.to_csv(f"{folder}/avg_rewards.csv")
 
+
         episode_durations.append(t)
         episode_rewards.append(rewards)
         episode_probs.append(probs)
@@ -96,6 +97,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
 def log_msg(avg_prob,
             rewards,
             episode,
+            episode_durations,
             t,
             done,
             start_time,
@@ -111,6 +113,7 @@ def log_msg(avg_prob,
               f"Episode         = {episode}\n" + \
               f"Step            = {t}\n" + \
               f"Finished        = {done}\n" + \
+              f"Mean solve rate = {np.mean(episode_durations[-10:])}\n" + \
               f"Explored        = {agent.explored}\n" + \
               f"Explore rate    = {agent.explore_rate:.2f}\n" + \
               agent.info() + \

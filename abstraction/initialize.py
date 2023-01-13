@@ -19,8 +19,74 @@ from util import __DEBUG__
 
 
 
-def init_epidemic_predicates():
-    pass
+def init_epidemic_predicates(env_cfg):
+    env = SEIR(env_cfg)
+    nodes = env_cfg.nodes
+    N = len(nodes)
+    predicates = []
+
+    prev_ = 0.0
+    for p in np.arange(0.25, 1.1, 0.25):
+        z = nodes[int(prev_ * N): int(p * N)]
+        for i in range(5):
+            predicates += [InfectionRate(z, i, 0.1)]
+        prev_ = p
+
+    prev_ = 0.0
+    for p in np.arange(0.25, 1.1, 0.25):
+        for i in range(8):
+            predicates += [InfectionROC(z, i, 0.1)]
+        prev_ = p
+
+    for a in range(env.num_actions):
+        for k in [10, 20]:
+            for i in range(7):
+                predicates += [PercentAction(a, k, i)]
+
+    return predicates
+
+
+
+def init_taxi2(env_cfg):
+    env = CustomTaxi(env_cfg)
+    predicates = []
+
+    for n in range(4):
+        predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
+    
+    predicates += [PassengerPickedUp()]
+
+    for eta in np.arange(0.1, 0.4, 0.05):
+        for n in range(4):
+            predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
+
+
+    predicates += [RandomBit() for i in range(100)]
+
+    return predicates
+
+
+def init_taxi3(env_cfg):
+    env = CustomTaxi(env_cfg)
+
+    predicates = []
+
+    predicates += [IsPassengerLeft(), 
+                   IsPassengerRight(),
+                   IsPassengerAbove(),
+                   IsPassengerBelow(),
+                   IsDestinationLeft(),
+                   IsDestinationRight(),
+                   IsDestinationAbove(),
+                   IsDestinationBelow(),
+                   PassengerPickedUp(),
+                   PassengerPickedUp()
+                ]
+
+    predicates += [RandomBit() for i in range(100)]
+
+    return predicates
+
 
 def init_taxi_predicates(env_cfg):
     env = CustomTaxi(env_cfg)
@@ -35,27 +101,14 @@ def init_taxi_predicates(env_cfg):
     for n in range(4):
         predicates += [xDistToPassenger(n), yDistToPassenger(n), xDistToDestination(n), yDistToDestination(n)]
     
-    # predicates += [XPosEven(), YPosEven(), YPosEven()]
-
-    # x = env_cfg.nrows; y = env_cfg.ncols
-    # for N in range(int(np.ceil(np.log2(x))) + int(np.ceil(np.log2(y)))):
-    #     predicates += [TaxiPosition(x, y, N)]
-        # for d in range(2, 20):
-        #     predicates += [TaxiPosition_N(x, y, d, N)]
-
-
-
-    # for n in range(int(np.ceil(np.log2(nlocs)))):
-    #     predicates += [PassengerPosition(nlocs+1, n), DestinationPosition(nlocs, n)]
-
-    # pred_list = []
-    # for pred in predicates:
-    #     for p in np.arange(0.3, 0.6, 0.05):
-    #         pred_list += [NoisedPredicate(copy.deepcopy(pred), p)]   
-    # predicates += pred_list
-    
     predicates += [PassengerPickedUp()]
-    predicates += [RandomBit() for i in range(100)]
+
+    for eta in np.arange(0.3, 0.5, 0.05):
+        for n in range(4):
+            predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
+
+
+    predicates += [RandomBit() for i in range(64)]
 
     if __DEBUG__:
         print(f"Num predicates: {len(predicates)}")

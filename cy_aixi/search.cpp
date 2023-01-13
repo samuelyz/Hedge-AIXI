@@ -111,7 +111,6 @@ reward_t SearchNode::sample(Agent &agent, randgen_t &rng, unsigned int dfr)
         std::vector<symbol_t> state;
 
         hash_t prev_context = agent.getCurrentContext();
-
         agent.genPerceptAndUpdate(percept);
         reward = agent.decodeReward(percept);
         agent.decodeState(percept, state);
@@ -456,6 +455,16 @@ std::vector<double> MCTS::allQ(Agent &agent, hash_t hash)
     return m_Q_values;
 }
 
+std::vector<double> MCTS::visitCounts(void)
+{
+    return m_visits;
+}
+
+std::vector<double> MCTS::foundNode(void)
+{
+    return m_found;
+}
+
 
 double MCTS::maxQ(Agent &agent, hash_t hash)
 {
@@ -503,6 +512,8 @@ double MCTS::maxQ(Agent &agent, hash_t hash)
 action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
 {
     std::vector<double> Q_values;
+    std::vector<double> visits_m;
+    std::vector<double> found_m;
     std::vector<symbol_t> context_;
 
     action_t best_action = agent.selectRandomAction(m_gen);
@@ -528,7 +539,8 @@ action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
 
             reward_t exp = n->expectation() + noise;
             Q_values.push_back(exp);
-            // Q_values.push_back(n->visits());
+            visits_m.push_back(n->visits());
+            found_m.push_back(1);
 
             if (exp > best_exp)
             {
@@ -540,10 +552,14 @@ action_t MCTS::selectBestMCTSAction(Agent &agent, hash_t hash)
         else
         {
             Q_values.push_back(0.0);
+            visits_m.push_back(0.0);
+            found_m.push_back(0);
         }
     }
 
     m_Q_values = Q_values;
+    m_visits = visits_m;
+    m_found = found_m;
 
     if (!found)
     {
@@ -595,6 +611,7 @@ action_t MCTS::search(boost::ptr_vector<Agent> &agents, hash_t hash, size_t n_th
 
     if (reset_)
     {
+        assert(false);
         node_pool_t::iterator it = search_node_pool.begin();
         for(; it != search_node_pool.end(); ++it)
         {

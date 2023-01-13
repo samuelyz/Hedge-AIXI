@@ -12,7 +12,7 @@ extensions = [
              extra_compile_args=['-std=c++17'],
              extra_link_args=['-lboost_serialization', '-pthread', '-lboost_thread', '-lboost_timer', '-lboost_random'],
              sources=["cy_aixi/MC_AIXI_CTW_Cy.pyx", "cy_aixi/agent.cpp", "cy_aixi/PhiCTW.cpp", "cy_aixi/search.cpp"],
-
+            undef_macros=["NDEBUG"]
     )
 ]
 

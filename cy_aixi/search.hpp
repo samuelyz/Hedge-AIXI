@@ -85,12 +85,16 @@ class MCTS
         void freeMemory(void) const;
         bool save(const std::string &fname) const;
         std::vector<double> allQ(Agent &agent, hash_t hash);
+        std::vector<double> visitCounts(void);
+        std::vector<double> foundNode(void);
         double maxQ(Agent &agent, hash_t hash);
         double averageQ(void);
 
     private:
         size_t mc_simulations;
         std::vector<double> m_Q_values;
+        std::vector<double> m_visits;
+        std::vector<double> m_found;
         randsrc_t m_rng;
         randgen_t m_gen;
 };

@@ -47,6 +47,8 @@ class HedgeAIXI(Agent):
         self.obs                = None
         self.reward             = None
         self.Q_t                = np.zeros((self.M, self.num_actions))
+        self.visit_t            = np.zeros((self.M, self.num_actions))
+        self.found_t            = np.zeros((self.M, self.num_actions))
         self.bQ_t               = np.zeros(self.M)
 
         self.information        = ""
@@ -78,9 +80,15 @@ class HedgeAIXI(Agent):
         self.LL_t = self.LL_t + L_t
 
         with np.printoptions(precision=2, suppress=True):
-            Q_msg = f"Q               = {self.Q_t[0]}\n"
-            for i in range(1, self.M):
-                Q_msg += f"                  {self.Q_t[i]}\n"
+            
+            k = np.argmax(self.log_weights)
+
+            Q_msg = f"Q               = {self.Q_t[k]}\n" + \
+                    f"Visits          = {self.visit_t[k]}\n" + \
+                    f"found           = {self.found_t[k]}\n"
+
+            # for i in range(1, self.M):
+            #     Q_msg += f"                  {self.Q_t[i]}\n"
 
             msg = f"expert ages     = {[self.models[i].age for i in range(self.M)]}\n" + \
                   f"weights         = {exp_normalize(self.log_weights)}\n" + \
@@ -97,7 +105,7 @@ class HedgeAIXI(Agent):
         if self.age > 0 and (self.age % self.update_t) == 0:
             k = np.argmin(self.log_weights)
             # Free memory
-            del self.models[k] #self.models[k].free_memory(); 
+            del self.models[k]
             
             # Update with new model
             self.models[k] = self.model_generator.get_expert()
@@ -117,6 +125,8 @@ class HedgeAIXI(Agent):
 
         self.model_generator.update()
 
+        # input("c..")
+
         self.total_reward += reward
         self.age += 1
 
@@ -126,6 +136,12 @@ class HedgeAIXI(Agent):
         if self.rng.random() < self.explore_rate:
             action = self.random_action()
             self.explored = True
+
+            self.Q_t = np.zeros((self.M, self.num_actions))
+            self.visit_t = np.zeros((self.M, self.num_actions))
+            self.found_t = np.zeros((self.M, self.num_actions))
+            self.bQ_t = np.zeros(self.M)
+
         else:
             self.explored = False
             # Perform MCTS
@@ -136,7 +152,8 @@ class HedgeAIXI(Agent):
 
             # Get Q(s, .) for each model
             Q = np.array([self.models[i].getQ(state[i]) for i in range(self.M)])
-
+            visits = np.array([self.models[i].getVisitCounts() for i in range(self.M)])
+            found_ = np.array([self.models[i].getFoundNode() for i in range(self.M)])
             if __DEBUG__:
                 with np.printoptions(precision=2):
                     print("Q values:")
@@ -149,6 +166,8 @@ class HedgeAIXI(Agent):
             # Formulate mixture Q function and pick best.
             bayes_Q     = exp_normalize(self.log_weights).dot(Q)
             self.Q_t    = Q
+            self.visit_t = visits
+            self.found_t = found_
             self.bQ_t   = bayes_Q
 
             if __DEBUG__:

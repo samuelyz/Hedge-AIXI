@@ -89,13 +89,13 @@ typedef unsigned int action_t;
 typedef boost::mt19937 randsrc_t;
 typedef boost::uniform_01<randsrc_t> randgen_t;
 
-// static void printSymbolList(const std::vector<symbol_t> &symbols)
-// {
-//     for(size_t i = 0; i < symbols.size(); i++)
-//     {
-//         std::cout << symbols[i] <<  " ";
-//     }
-// }
+static void printSymbolList(const std::vector<symbol_t> &symbols)
+{
+    for(size_t i = 0; i < symbols.size(); i++)
+    {
+        std::cout << symbols[i] <<  " ";
+    }
+}
 
 
 

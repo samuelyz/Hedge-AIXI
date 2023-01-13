@@ -194,6 +194,8 @@ void PhiCTWContextTree::update(symbol_t sym, bool debug){
     context_ = current_context;
     contexts.push_back(context_);
     context_t().swap(current_context); // Deallocate elements in current_context.
+    // assert(context_.size() == m_depth);
+    
     updateContextNodes(context_);
 
     if (debug)
@@ -358,6 +360,7 @@ void PhiCTWContextTree::revert(symbol_t sym, bool debug)
     context_t context_ = contexts.back();
     current_context = context_;
     contexts.pop_back();
+    assert(context_.size() == m_depth);
     updateContextNodes(context_);
 
     if (debug) std::cout << "Revert\n";
@@ -539,12 +542,18 @@ const PhiBinCTWContextTree &PhiBinCTWContextTree::operator=(const PhiBinCTWConte
 // !CHECK
 void PhiBinCTWContextTree::genPerceptAndUpdate(std::vector<symbol_t> &percept)
 {
+
+    std::vector<symbol_t> context_(m_cts[0].getCurrentContext());
+
+    // for(size_t i = 0; i < num_factors; i++)
+    // {
+    //     assert(m_cts[i].getCurrentContext().size() == context_.size());
+    // }
+
     // Generate percept
+    // std::cout << "genPerceptUpdate start: factor size: " << num_factors << "\n";
     for (size_t i=0; i < num_factors; i++)
     {
-        // Store ith ctw's context.
-        std::vector<symbol_t> context_ = m_cts[i].getCurrentContext();
-        
         // Generate a random symbol
         symbol_t sym = m_cts[i].genRandomSymbol(*rng);
 
@@ -560,10 +569,12 @@ void PhiBinCTWContextTree::genPerceptAndUpdate(std::vector<symbol_t> &percept)
 
         // Replace context with context before updates were made.
         m_cts[i].updateContext(context_);
+        // std::cout <<" : " << i << " : " << m_cts[i].getCurrentContext().size() << " |\n";
     }
 
     // Update binCTW with generated percept.
     update(percept);
+    // std::cout << "genPerceptUpdate end\n";
 }
 
 
@@ -596,14 +607,22 @@ std::vector<symbol_t> PhiBinCTWContextTree::genRandomSymbols(void){
 
 
 void PhiBinCTWContextTree::update(const std::vector<symbol_t> &symbols, bool debug){
+    // std::cout << "PBCTW Update\n";
+    // for (size_t i = 0; i < num_factors; i++)
+    // {
+    //     std::cout << i << ": " << m_cts[i].getCurrentContext().size() << "\n";
+    // }
+    // std::cout << "\n--\n";
+    
     for(size_t i = 0; i < num_factors; i++){
-        if (debug && i == 2)
-        {
-            m_cts[i].update(symbols[i], true);
-        }
-        else{
-            m_cts[i].update(symbols[i], false);
-        }
+        // if (debug && i == 2)
+        // {
+            // m_cts[i].update(symbols[i], true);
+        // }
+        // else{
+        // std::cout << i << ": " << m_cts[i].getCurrentContext().size() << "\n";
+        m_cts[i].update(symbols[i], false);
+        // }
 
         for (size_t j = i+1; j < num_factors; j++){
             std::vector<symbol_t> slist;
@@ -622,10 +641,11 @@ std::vector<symbol_t> PhiBinCTWContextTree::getCurrentContext(void)
 
 void PhiBinCTWContextTree::printContexts(void)
 {
-    // for(int i = 0; i < num_factors; i++)
-    for(int i = 0; i < 1; i++)
+    for(int i = 0; i < num_factors; i++)
+    // for(int i = 0; i < 1; i++)
     {
-        // printSymbolList(m_cts[i].getCurrentContext());
+        printSymbolList(m_cts[i].getCurrentContext());
+        std::cout << "\n";
     }
 }
 
@@ -633,6 +653,7 @@ void PhiBinCTWContextTree::printContexts(void)
 void PhiBinCTWContextTree::updateContext(const std::vector<symbol_t> &symbols){
     for(size_t i = 0; i < num_factors; i++){
         m_cts[i].updateContext(symbols);
+        // assert(m_cts[i].getCurrentContext().size() == symbols.size());
     }
 }
 
@@ -670,7 +691,7 @@ double PhiBinCTWContextTree::logBlockProbability(void){
 
     for(size_t i = 0; i < num_factors; i++){
         double temp_ = m_cts[i].logBlockProbability();
-        assert(temp_ < 0.0);
+        assert(temp_ <= 0.0);
         total += temp_;
     }
     return total;
@@ -678,6 +699,7 @@ double PhiBinCTWContextTree::logBlockProbability(void){
 
 
 void PhiBinCTWContextTree::revert(const std::vector<symbol_t> &symbols, bool debug){
+    assert(symbols.size() == num_factors);
     for(size_t i = 0; i < num_factors; i++){
         if (debug && i == 2)
         {
@@ -687,7 +709,9 @@ void PhiBinCTWContextTree::revert(const std::vector<symbol_t> &symbols, bool deb
         {
             m_cts[i].revert(symbols[i], false);
         }
+        // std::cout << m_cts[i].getCurrentContext().size() << " || ";
         m_cts[i].popContextSymbols(i);
+        // std::cout << m_cts[i].getCurrentContext().size() << "\n";
     }
 }
 

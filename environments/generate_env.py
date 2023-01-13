@@ -38,7 +38,7 @@ def generate_environment(env_name):
         env_cfg = AttrDict(
             {
                 "episode_length": 1000,
-                "reward_set"    : [-10, 0, 100],
+                "reward_set"    : [-1, 0, 100],
                 "nrows"         : 2,
                 "ncols"         : 5,
                 "nstates"       : 200,
@@ -51,7 +51,7 @@ def generate_environment(env_name):
                 "switch"        : False
             }
         )
-        predicates = init_taxi_predicates(env_cfg)
+        predicates = init_taxi_predicates(env_cfg) #init_taxi2(env_cfg) # 
         env = CustomTaxi(env_cfg)
 
     elif env_name == "Taxi_Switching":
@@ -149,7 +149,7 @@ def generate_environment(env_name):
                 "transition_parameters" : [0.2, 0.3, 0.08, 0.01],
                 "observation_parameters": [0.1, 0.1, 0.8, 0.05, 0.1, 0.9, 0.9, 0.1],
                 "init_infectious"       : 3,
-                "weighting"             : 1,
+                "weighting"             : 10,
                 "quarantine_cost"       : 1.0,
                 "vaccinate_cost"        : 0.5,
                 "resistance_levels"     : [1, 10, 20],

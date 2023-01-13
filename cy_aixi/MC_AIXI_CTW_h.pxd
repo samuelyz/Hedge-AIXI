@@ -53,6 +53,10 @@ cdef extern from "mc_aixi_ctw.hpp":
 
         vector[double] allQ(vector[symbol_t] &symbols)
 
+        vector[double] visitCounts()
+
+        vector[double] foundNode()
+
         double maxQ(vector[symbol_t] &symbols)
 
         double averageQ()

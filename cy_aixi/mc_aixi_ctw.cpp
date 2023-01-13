@@ -171,6 +171,16 @@ std::vector<double> MC_AIXI_CTW::allQ(hash_t hash_)
     return Q;
 }
 
+std::vector<double> MC_AIXI_CTW::visitCounts(void)
+{
+    return mcts->visitCounts();
+}
+
+std::vector<double> MC_AIXI_CTW::foundNode(void)
+{
+    return mcts->foundNode();
+}
+
 double MC_AIXI_CTW::maxQ(hash_t hash_)
 {
     double Q = mcts->maxQ(m_agents[0], hash_);
