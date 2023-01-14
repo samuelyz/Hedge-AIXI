@@ -9,7 +9,7 @@ from environments.seir import *
 
 
 
-class InfectionRate(Predicate):
+class NaiveInfectionRate(Predicate):
 
     def __init__(self, nodes, N, num_bits) -> None:
         super().__init__()
@@ -23,7 +23,7 @@ class InfectionRate(Predicate):
         observation = np.array(obs).squeeze()
         A = observation[self.nodes]
         pos_ = np.sum((A == oPositive).astype(int))
-        rate_ = pos_ / float(len(self.nodes)) + 0.1
+        rate_ = min(1.0, (pos_ / float(len(self.nodes)))*1.25)
         self.output = rate_
 
     def infectionRate(self):
@@ -99,6 +99,53 @@ class PercentAction(Predicate):
 
     def reset(self):
         self.history = []
+
+
+class VaccinateN(Predicate):
+
+    def __init__(self, N) -> None:
+        self.counter = 0
+        self.N = N
+    
+    def update_action(self, action, info_ = None):
+        if action in [1,2,3,4]:
+            self.counter += 1
+
+    def evaluate(self):
+        if self.counter >= self.N:
+            return 1
+        return 0
+
+    def reset(self):
+        self.counter = 0
+
+
+class PercentQuarantine(Predicate):
+
+    def __init__(self, k, N, n_bits) -> None:
+        self.N = N
+        self.buffer = []
+        self.k = k
+        self.n_bits = n_bits
+
+    def update_action(self, action, info_=None):
+        self.buffer += [action]
+        
+        if len(self.buffer) > self.k + 10:
+            self.buffer.pop(0)
+
+    def evaluate(self):
+        count_ = 0
+        data = self.buffer[-self.k:]
+        for a in data:
+            if a in [5,6,7,8]:
+                count_ += 1
+        
+        val = count_ / len(data)
+        code_ = util.encode(val, self.n_bits)
+
+        return code_[self.N]
+
 
 
 class ActionSequenceIndicator(Predicate):

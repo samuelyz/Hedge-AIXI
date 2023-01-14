@@ -25,25 +25,26 @@ def init_epidemic_predicates(env_cfg):
     N = len(nodes)
     predicates = []
 
-    prev_ = 0.0
-    for p in np.arange(0.25, 1.1, 0.25):
-        z = nodes[int(prev_ * N): int(p * N)]
+    for i in range(10):
+        predicates += [NaiveInfectionRate(nodes, i, 10)]
+
+    for t in [10, 20]:
         for i in range(4):
-            predicates += [InfectionRate(z, i, 4)]
-        prev_ = p
+            predicates += [PercentQuarantine(t, i, 4)]
 
-    prev_ = 0.0
-    for p in np.arange(0.25, 1.1, 0.25):
-        z = nodes[int(prev_ * N): int(p * N)]
-        for T in [1, 5, 10]:
-            for i in range(4):
-                predicates += [InfectionROC(z, i, T, 4)]
-        prev_ = p
+    predicates += [VaccinateN(1), VaccinateN(2)]
 
-    for a in range(env.num_actions):
-        for k in [10, 20]:
-            for i in range(7):
-                predicates += [PercentAction(a, k, i)]
+
+
+    pred_list = []
+    for p in predicates:
+        for eta in [0.35, 0.65]:
+            p1 = copy.deepcopy(p)
+            pred_list += [NoisedPredicate(p1, eta)]
+    
+    predicates += pred_list
+
+    predicates += [RandomBit() for i in range(60)]
 
     return predicates
 

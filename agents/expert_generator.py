@@ -247,3 +247,42 @@ class DelayedGenerator(Generator):
             self.p = min(self.p + self.increment, 1.0)
 
         return models
+
+
+class EpidemicGenerator(Generator):
+
+    def __init__(self, cfg) -> None:
+        super().__init__(cfg)
+        self.p              = cfg.p
+        self.increment      = cfg.increment
+        self.ordered        = cfg.ordered
+        self.pretrain       = cfg.pretrain
+        self.m1             = cfg.m1
+        self.m2             = cfg.m2
+
+    def generate_models(self, n):
+        models = []
+        for i in range(n):
+            P = [self.m1 * self.p, self.m2 * self.p, (self.useful_set-self.m1-self.m2) * self.p]
+
+            useful_ = []
+            useful_ += list(np.random.choice(range(self.m1), size = int(P[0]), replace = False))
+            useful_ += list(np.random.choice(range(self.m1, self.m1 + self.m2), size = int(P[1]), replace = False))
+            useful_ += list(np.random.choice(range(self.m1 + self.m2, self.useful_set), size = int(P[2]), replace = False))
+            remain_ = np.random.choice(range(self.useful_set, self.num_features), size=(self.model_size - len(useful_)), replace=False)
+
+            preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
+            abs_cfg                   = AttrDict({"predicates": preds})
+            expert_cfg                = copy.deepcopy(self.expert_cfg)
+            expert_cfg["seed"]        = 123
+            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+            expert_cfg["id"]          = self.counter
+
+            models.append(PhiAIXI(expert_cfg))
+
+            self.counter += 1
+
+        if self.counter > 10:
+            self.p = min(self.p + self.increment, 1.0)
+
+        return models

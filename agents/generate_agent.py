@@ -260,18 +260,20 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
                 "seed"              : 123,
                 "predicates"        : predicates,
                 "model_size"        : 20,
-                "num_useful"        : 64,
+                "num_useful"        : 20,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
                 "p"                 : 0.1,
                 "increment"         : 0.05,
                 "ordered"           : False,
-                "pretrain"          : True
+                "pretrain"          : True,
+                "p1"                : 10,
+                "p2"                : 8
             }
         )
 
 
-        ExpGenerator = DelayedGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
+        ExpGenerator = EpidemicGenerator(gen_cfg)
         M = 6
 
         agent_cfg = AttrDict(

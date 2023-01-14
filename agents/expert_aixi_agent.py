@@ -178,15 +178,6 @@ class HedgeAIXI(Agent):
 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
 
-        if self.consecutive > 0:
-            action = np.random.choice([5,6,7,8])
-            self.consecutive -= 1
-        else:
-            if np.random.random() < 0.05:
-                self.consecutive = 10
-                # print("Consecutive started")
-                # input("c..")
-            action = action = self.random_action()
         return action
 
     def predict(self, state, action, next_state, reward):
