@@ -11,14 +11,13 @@ from environments.seir import *
 
 class InfectionRate(Predicate):
 
-    def __init__(self, nodes, N, base_rate = 0, num_values = 31) -> None:
+    def __init__(self, nodes, N, num_bits) -> None:
         super().__init__()
-        self.nodes = nodes
-        self.base_rate = base_rate
-        self.num_levels = num_values
-        self.N = N
-        self.n_bits = int(np.ceil(np.log2(self.num_levels)))
+        self.nodes  = nodes
+        self.n_bits = num_bits
+        self.N      = N
         self.output = None
+        assert(self.N < self.n_bits)
 
     def update_percept(self, obs, reward, info_=None):
         observation = np.array(obs).squeeze()
@@ -31,8 +30,9 @@ class InfectionRate(Predicate):
         return self.output
 
     def evaluate(self):
-        val = min(int(self.output * 100), 100)
-        val = int(np.floor(val/(100/self.num_levels)))
+        
+        bracket = 1 / np.power(2, self.n_bits)
+        val = int(self.output / bracket)
         code_ = util.encode(val, self.n_bits)
         return code_[self.N]
 
@@ -42,26 +42,30 @@ class InfectionRate(Predicate):
 
 class InfectionROC(Predicate):
 
-    def __init__(self, nodes, N, base_rate) -> None:
-        self.func = InfectionRate(nodes, 0, base_rate)
-        self.N = N
-        self.previous = 0.0
-        self.n_bits = 8
-        self.output = 0.0
+    def __init__(self, nodes, N, T, n_bits) -> None:
+        self.func       = InfectionRate(nodes, 0, 3)
+        self.N          = N
+        self.n_bits     = n_bits
+        self.output     = 0.0
+        self.range      = list(np.linspace(-0.9, 0.9, int(np.power(2, n_bits))))
+        self.T          = T
+        self.rates      = [0.0]
 
-    def update_percept(self, obs, reward, info_=None):
+    def update_percept(self, obs, reward, info_ = None):
         self.func.update_percept(obs, reward, info_)
-        self.output = self.func.infectionRate() - self.previous
-        self.previous = self.func.infectionRate()
+
+        if len(self.rates) > self.T:
+            self.output = self.func.infectionRate() - self.rates[-self.T]
+        else:
+            self.output = self.func.infectionRate() - self.rates[0]
+
+        self.rates += [self.func.infectionRate()]
 
     def evaluate(self):
-        if self.output >= 0:
-            val = np.byte(min(self.output * 100, 127))
-        else:
-            val = np.byte(max(self.output * 100, -127))
-
-        val = np.byte(self.output * 100)
-
+        for i in range(len(self.range)):
+            if self.output <= self.range[i]:
+                break
+        val = i
         code_ = util.encode(val, self.n_bits)
         return code_[self.N]
 

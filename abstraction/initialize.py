@@ -28,14 +28,16 @@ def init_epidemic_predicates(env_cfg):
     prev_ = 0.0
     for p in np.arange(0.25, 1.1, 0.25):
         z = nodes[int(prev_ * N): int(p * N)]
-        for i in range(5):
-            predicates += [InfectionRate(z, i, 0.1)]
+        for i in range(4):
+            predicates += [InfectionRate(z, i, 4)]
         prev_ = p
 
     prev_ = 0.0
     for p in np.arange(0.25, 1.1, 0.25):
-        for i in range(8):
-            predicates += [InfectionROC(z, i, 0.1)]
+        z = nodes[int(prev_ * N): int(p * N)]
+        for T in [1, 5, 10]:
+            for i in range(4):
+                predicates += [InfectionROC(z, i, T, 4)]
         prev_ = p
 
     for a in range(env.num_actions):

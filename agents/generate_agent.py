@@ -260,7 +260,7 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
                 "seed"              : 123,
                 "predicates"        : predicates,
                 "model_size"        : 20,
-                "num_useful"        : 52,
+                "num_useful"        : 64,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
                 "p"                 : 0.1,
@@ -271,7 +271,7 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
         )
 
 
-        ExpGenerator = ScheduledGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
+        ExpGenerator = DelayedGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
         M = 6
 
         agent_cfg = AttrDict(

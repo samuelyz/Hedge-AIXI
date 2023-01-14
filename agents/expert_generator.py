@@ -206,7 +206,43 @@ class ScheduledGenerator(Generator):
 
             self.counter += 1
 
-
         self.p = min(self.p + self.increment, 1.0)
+
+        return models
+
+class DelayedGenerator(Generator):
+
+    def __init__(self, cfg) -> None:
+        super().__init__(cfg)
+        self.p              = cfg.p
+        self.increment      = cfg.increment
+        self.ordered        = cfg.ordered
+        self.pretrain       = cfg.pretrain
+
+    
+    def generate_models(self, n):
+        models = []
+        for i in range(n):
+            U = max(1, int(self.model_size * self.p))
+            if self.ordered:
+                useful_preds = list(range(self.useful_set))
+                useful_ = useful_preds[:U]
+            else:
+                useful_ = np.random.choice(range(self.useful_set), size=U, replace=False)
+            remain_ = np.random.choice(range(self.useful_set, self.num_features), size=(self.model_size - U), replace=False)
+
+            preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
+            abs_cfg                   = AttrDict({"predicates": preds})
+            expert_cfg                = copy.deepcopy(self.expert_cfg)
+            expert_cfg["seed"]        = 123
+            expert_cfg["Abstraction"] = Abstraction(abs_cfg)
+            expert_cfg["id"]          = self.counter
+
+            models.append(PhiAIXI(expert_cfg))
+
+            self.counter += 1
+
+        if self.counter > 10:
+            self.p = min(self.p + self.increment, 1.0)
 
         return models
