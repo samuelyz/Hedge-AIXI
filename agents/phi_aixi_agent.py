@@ -15,6 +15,11 @@ __SUB_DEBUG__ = True
 class PhiAIXI(PhiAgent):
     """
     Phi-AIXI agent.
+
+    Reward encoding:
+    - MCTS learns to predict the enumeration encoding of reward_set i.e. k for k,v in enumerate(reward_set)
+    - reward_set is discrete encoding of [min_reward, max_reward].
+    - aggregate indicates whether the range [min_reward, max_reward] requires encode_reward() to aggregate rewards together or not.
     """
     def __init__(self, cfg) -> None:
         super().__init__(cfg)
@@ -22,9 +27,12 @@ class PhiAIXI(PhiAgent):
         self.reward_symbols  = None
         self.action_len      = int(np.ceil(np.log2(self.num_actions)))
         self.state_len       = self.Abstraction.state_length()
-        self.reward_len      = cfg.reward_bits
         self.min_reward      = cfg.min_reward
         self.max_reward      = cfg.max_reward
+        self.reward_set      = cfg.reward_set
+        self.aggregate       = cfg.aggregate
+        self.reward_len      = int(np.ceil(np.log2(len(self.reward_set))))
+        self.reward_map      = {v:k for k,v in enumerate(self.reward_set)}
 
         self.Q_t             = np.zeros(self.num_actions)
         self.visit_t         = np.zeros(self.num_actions)
@@ -41,12 +49,9 @@ class PhiAIXI(PhiAgent):
         self.mc_sims         = cfg.mc_sims
         self.n_threads       = cfg.n_threads
 
-
-        print(f"Agent {self.id}")
-
         # NOTE: max_reward here is not used in cpp
         self.model = MC_AIXI_PCTW(self.id,
-                                  [x for x in range(np.power(2, self.reward_len))],
+                                  self.reward_set,
                                   cfg.n_threads,
                                   self.horizon,
                                   self.discount,
@@ -62,11 +67,12 @@ class PhiAIXI(PhiAgent):
 
 
     def encode_reward(self, reward):
-        # return reward
-        bracket = (self.max_reward - self.min_reward + 1) / np.power(2, self.reward_len)
-        r_encoding = int((reward - self.min_reward) / bracket)
-
-        return util.encode(r_encoding, self.reward_len)
+        if self.aggregate:
+            bracket = (self.max_reward - self.min_reward + 1) / np.power(2, self.reward_len)
+            r_encoding = int((reward - self.min_reward) / bracket)
+        else:
+            r_encoding = self.reward_map[reward]
+        return util.encode(r_encoding, self.reward_len)    
 
 
     def get_state(self, action, obs, reward, info_ = None):

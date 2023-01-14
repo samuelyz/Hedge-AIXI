@@ -50,11 +50,13 @@ if __name__ == "__main__":
 
     # Setup agent
     if (args.agent).lower() == "hedgeaixi":
-        agent, agent_cfg = setup_hedge_agent(args.environment, env, preds, run_cfg)
+        agent, agent_cfg = setup_hedge_agent(args.environment, env, preds, env_cfg, run_cfg)
     elif (args.agent).lower() == "phiaixi":
-        agent, agent_cfg = setup_phi_agent(args.environment, env, preds, run_cfg)
+        agent, agent_cfg = setup_phi_agent(args.environment, env, preds, env_cfg, run_cfg)
     elif (args.agent).lower() == "utree":
-        agent, agent_cfg = setup_utree_agent(args.environment, env, preds, run_cfg)
+        agent, agent_cfg = setup_utree_agent("utree", args.environment, env, preds, env_cfg, run_cfg)
+    elif (args.agent).lower() == "parss":
+        agent, agent_cfg = setup_utree_agent("parss", args.environment, env, preds, env_cfg, run_cfg)
 
     # Run
     train(agent, env, run_cfg, folder, display_= True, log_ = True)

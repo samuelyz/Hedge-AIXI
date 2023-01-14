@@ -9,7 +9,7 @@ from agents.random_agent import RandomAgent
 from agents.expert_generator import *
 
 
-def setup_hedge_agent(env_name, env, predicates, run_cfg):
+def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
     if env_name == "RPS":
         expert_cfg = AttrDict(
             {
@@ -72,9 +72,10 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
                 "seed"          : 5701659,
                 "num_actions"   : env.num_actions,
                 "Abstraction"   : None,
-                "reward_bits"   : 6,
                 "min_reward"    : min(env.reward_space),
                 "max_reward"    : max(env.reward_space),
+                "reward_set"    : env_cfg.reward_set,
+                "aggregate"     : False,
                 "horizon"       : 14,
                 "discount"      : 0.99,
                 "use_discount"  : 1,
@@ -91,33 +92,30 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
             {
                 "seed"              : 123,
                 "predicates"        : predicates,
-                "n_samples"         : 2000,
                 "model_size"        : 17,
                 "num_useful"        : 17,
-                "n_trees"           : 250,
-                "min_split"         : 0.01,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
-                "p"                 : 1.0,
-                "increment"         : 0.1,
+                "p"                 : 0.1,
+                "increment"         : 0.05,
+                "ordered"           : True,
                 "pretrain"          : True
             }
         )
 
         ExpGenerator = ScheduledGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
-
-        M = 2
+        M = 6
 
         agent_cfg = AttrDict(
             {
                 "model_generator"   : ExpGenerator,
                 "n_models"          : M,
                 "eta"               : np.sqrt(8 * np.log(M) / run_cfg.steps),
-                "update_t"          : int(1e6),
+                "update_t"          : 4000,
                 "num_actions"       : env.num_actions,
                 "explore_rate"      : 0.9995,
-                "explore_decay"     : 0.99998,
-                "base_rate"         : 0.01
+                "explore_decay"     : 0.99999,
+                "base_rate"         : 0.1
             }
         )
 
@@ -241,17 +239,18 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
                 "seed"          : 5701659,
                 "num_actions"   : env.num_actions,
                 "Abstraction"   : None,
-                "reward_bits"   : 6,
                 "min_reward"    : min(env.reward_space),
                 "max_reward"    : max(env.reward_space),
+                "reward_set"    : env_cfg.reward_set,
+                "aggregate"     : True,
                 "horizon"       : 10,
                 "discount"      : 0.99,
-                "use_discount"  : 0,
+                "use_discount"  : 1,
                 "explore_rate"  : 0.99999,
                 "explore_decay" : 0.9999993,
                 "base_rate"     : 0.01,
                 "explore_bias"  : 2,
-                "mc_sims"       : 50,
+                "mc_sims"       : 20,
                 "n_threads"     : 10
             }
         )
@@ -260,34 +259,31 @@ def setup_hedge_agent(env_name, env, predicates, run_cfg):
             {
                 "seed"              : 123,
                 "predicates"        : predicates,
-                "n_samples"         : 2000,
                 "model_size"        : 20,
-                "num_useful"        : 20,
-                "n_trees"           : 250,
-                "min_split"         : 0.01,
+                "num_useful"        : 52,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
                 "p"                 : 0.1,
                 "increment"         : 0.05,
+                "ordered"           : False,
                 "pretrain"          : True
             }
         )
 
 
         ExpGenerator = ScheduledGenerator(gen_cfg) # initialize_expert_generator(ExpertGenerator(gen_cfg), env, gen_cfg, False)
-
         M = 6
 
         agent_cfg = AttrDict(
             {
                 "model_generator"   : ExpGenerator,
                 "n_models"          : M,
-                "eta"               : np.sqrt(8 * np.log(M) / run_cfg.steps),
+                "eta"               : 0.1*np.sqrt(8 * np.log(M) / run_cfg.steps),
                 "update_t"          : 4000,
                 "num_actions"       : env.num_actions,
                 "explore_rate"      : 0.99999,
                 "explore_decay"     : 0.999993,
-                "base_rate"         : 0.01
+                "base_rate"         : 0.1
             }
         )
 
@@ -337,7 +333,7 @@ def setup_phi_agent(env_name, env, predicates, run_cfg):
 
 """
 
-def setup_utree_agent(env_name, env, predicates, run_cfg):
+def setup_utree_agent(eval_method, env_name, env, predicates, env_cfg, run_cfg):
     abs_cfg     = AttrDict({"predicates"    : predicates})
 
     if env_name == "Taxi":
@@ -348,17 +344,40 @@ def setup_utree_agent(env_name, env, predicates, run_cfg):
                 "num_actions"   : env.num_actions,
                 "Abstraction"   : Abstraction(abs_cfg),
                 "nsplits"       : len(abs_cfg.predicates),
-                "eval_method"   : "utree",
+                "eval_method"   : eval_method,
                 "discount"      : 0.99,
                 "explore_rate"  : 0.9995,
                 "explore_decay" : 0.99997,
                 "base_rate"     : 0.03,
-                "update_t"      : 100,
-                "num_useful"    : 20,
+                "update_t"      : 200,
+                "num_useful"    : 17,
                 "p"             : 0.1,
                 "increment"     : 0.05
             }
         )
+
+    elif env_name == "RPS":
+
+        agent_cfg = AttrDict(
+            {
+                "id"            : 0,
+                "seed"          : 5701659,
+                "num_actions"   : env.num_actions,
+                "Abstraction"   : Abstraction(abs_cfg),
+                "nsplits"       : len(abs_cfg.predicates),
+                "eval_method"   : eval_method,
+                "discount"      : 0.99,
+                "explore_rate"  : 0.999,
+                "explore_decay" : 0.9999,
+                "base_rate"     : 0.03,
+                "update_t"      : 1000,
+                "num_useful"    : 4,
+                "max_splits"    : 4,
+                "p"             : 0.1,
+                "increment"     : 0.05
+            }
+        )
+
 
     else:
         print("Other envs not implemented for utree.")

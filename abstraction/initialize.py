@@ -47,6 +47,7 @@ def init_epidemic_predicates(env_cfg):
 
 
 
+
 def init_taxi2(env_cfg):
     env = CustomTaxi(env_cfg)
     predicates = []
@@ -106,12 +107,12 @@ def init_taxi_predicates(env_cfg):
     
     predicates += [PassengerPickedUp()]
 
-    # for eta in np.arange(0.3, 0.5, 0.05):
-    #     for n in range(4):
-    #         predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
+    for eta in np.arange(0.45, 0.61, 0.05):
+        for n in range(4):
+            predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
 
 
-    predicates += [RandomBit() for i in range(10)]
+    predicates += [RandomBit() for i in range(64)]
 
     if __DEBUG__:
         print(f"Num predicates: {len(predicates)}")

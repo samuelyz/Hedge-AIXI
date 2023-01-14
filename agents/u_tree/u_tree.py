@@ -8,6 +8,9 @@ sys.path.insert(0, PROJECT_ROOT)
 from scipy.stats import kstest
 import itertools
 import numpy as np
+
+from multiprocessing import Pool
+
 import util
 
 unode_type_enum = util.enum('NodeSplit', 'NodeLeaf', 'NodeFringe')
@@ -154,6 +157,7 @@ class UNode:
 
         return child.get_leaf(instance, display)
 
+
     def update_model(self, action, reward, idx):
         if not (action in self.action_map):
             self.action_map[action] = ActionModel()
@@ -196,10 +200,11 @@ class UNode:
             return True
         return False
 
+
 class UTree:
-    def __init__(self, eval_method, nsplits, discount_factor, max_history = 1000000) -> None:
+    def __init__(self, eval_method, nsplits, discount_factor, max_splits, max_history = int(1e6)) -> None:
         self.max_history = max_history
-        self.max_depth = 10
+        self.max_depth = max_splits
         self.discount    = discount_factor
 
         self.nsplits = nsplits
@@ -218,13 +223,17 @@ class UTree:
     def get_leaf(self, instance, display = False):
         return self.nodes[0].get_leaf(instance, display)
 
+    def get_splits(self, state):
+        leaf_node = self.get_leaf(Instance(0, state, 0, -100))
+        return leaf_node.prev_splits
+
     # (a_{t-1}, o_t, r_t, t)
-    def update(self, action, obs, reward, t, display = False):
-        if len(self.history):
-            old_state = self.get_leaf(self.history[-1])
-        else:
-            old_state = self.nodes[0]
-        
+    def update(self, action, obs, reward, t, display = False):        
+        if not len(self.history):
+            self.history += [Instance(action, obs, reward, t)]
+            return
+
+        old_state = self.get_leaf(self.history[-1])
         old_state.insert(Instance(action, obs, reward, t))
         self.history += [Instance(action, obs, reward, t)]
 
@@ -232,8 +241,8 @@ class UTree:
         old_state.update_model(action, reward, new_state.idx)
 
         if display:
-            print(f"{self.history[-2]} -> {self.history[-1]}")
-            print(old_state)
+            print(f"Old state: {self.history[-2].state}, {self.history[-2].t} | {old_state.idx}, {old_state.edx}")
+            print(f"New state: {self.history[-1].state}, {self.history[-1].t} | {new_state.idx}, {new_state.edx}")
 
         if len(self.history) > self.max_history:
             self.history.pop(0)
@@ -242,6 +251,12 @@ class UTree:
     def sweep(self):
         for idx in self.leaf_nodes:
             self.nodes[idx].value_iteration(self.discount, self.nodes)
+
+        # with Pool(10) as p:
+        #     p.map(self.parallel_VI, self.leaf_nodes)
+
+    def parallel_VI(self, idx):
+        self.nodes[idx].value_iteration(self.discount, self.nodes)
 
     # Expand the U-Tree
     def add_split(self):
@@ -268,7 +283,7 @@ class UTree:
                     sp_ = self.evaluate(node, splits)
                 if sp_ != None:
                     self.split_node(node, sp_)
-                    #TODO: Do we want to just add one potential split each time?
+                    print(f"split on: {sp_}")
                     break
         return self.size
 
@@ -420,9 +435,19 @@ class UTree:
         self.leaf_nodes.remove(node.idx)
         self.size = len(self.leaf_nodes)
 
+        # print(prev_splits)
+
         node.edx = sp_
         node.children[0] = n0
         node.children[1] = n1
+
+        # print(node.idx, node.children[0].idx, node.children[1].idx)
+        # input("c..")
+
+        break_flag = False
+        break_count = 0
+
+        # Issue: There are nodes assigned to a new leaf node that should not be there.
 
         for inst in node.m_instances:
             if inst.t == 0:
@@ -506,8 +531,8 @@ class UTree:
 
 class Scheduled_UTree(UTree):
 
-    def __init__(self, eval_method, nsplits, num_useful, p, increment, discount_factor, max_history=1000000) -> None:
-        super().__init__(eval_method, nsplits, discount_factor, max_history)
+    def __init__(self, eval_method, nsplits, num_useful, p, increment, discount_factor, max_splits, max_history=1000000) -> None:
+        super().__init__(eval_method, nsplits, discount_factor, max_splits, max_history)
         
         self.num_useful = num_useful
         self.p = p
@@ -532,6 +557,9 @@ class Scheduled_UTree(UTree):
         # Must be a 5% total 'advantage' provided by the split.
         #if max_score > 0.2:    
             # print(f"{sp_}: max score: {max_score:.3f}, {max_score > 0.2}")
+
+        self.p = min(1.0, self.p + self.increment)
+
         return sp_
 
 
@@ -561,4 +589,6 @@ class Scheduled_UTree(UTree):
                 if prob < P_SIGNIFICANCE:
                     found_ = candidate_splits[i]
                     return found_
+
+        self.p = min(1.0, self.p + self.increment)
         return None

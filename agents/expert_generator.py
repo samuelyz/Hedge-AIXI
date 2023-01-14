@@ -49,6 +49,7 @@ class Generator:
         self.predicates     = cfg.predicates
         self.expert_cfg     = cfg.expert_cfg
         self.num_features   = len(self.predicates)
+        self.model_size     = cfg.model_size
         self.useful_set     = cfg.num_useful
         self.pretrain       = cfg.pretrain
         self.counter        = 0
@@ -179,15 +180,19 @@ class ScheduledGenerator(Generator):
         super().__init__(cfg)
         self.p              = cfg.p
         self.increment      = cfg.increment
+        self.ordered        = cfg.ordered
         self.pretrain       = cfg.pretrain
 
 
     def generate_models(self, n):
         models = []
         for i in range(n):
-            U = max(1, int(self.useful_set * self.p))
-            useful_preds = list(range(self.useful_set))
-            useful_ = useful_preds[:U]  # np.random.choice(range(self.useful_set), size=U, replace=False)
+            U = max(1, int(self.model_size * self.p))
+            if self.ordered:
+                useful_preds = list(range(self.useful_set))
+                useful_ = useful_preds[:U]  # np.random.choice(range(self.useful_set), size=U, replace=False)
+            else:
+                useful_ = np.random.choice(range(self.useful_set), size=U, replace=False)
             remain_ = np.random.choice(range(self.useful_set, self.num_features), size=(self.useful_set - U), replace=False)
 
             preds = copy.deepcopy([self.predicates[x] for x in useful_] + [self.predicates[x] for x in remain_])
