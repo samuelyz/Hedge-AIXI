@@ -34,8 +34,8 @@ class Phi_UTree(PhiAgent):
         self.update_time = 0.0
         self.sweep_time  = 0.0
 
-        # self.model = Scheduled_UTree(eval_method, nsplits, num_useful, p, increment, discount, max_splits)
-        self.model = UTree(eval_method, nsplits, discount, max_splits)
+        self.model = Scheduled_UTree(eval_method, nsplits, num_useful, p, increment, discount, max_splits)
+        # self.model = UTree(eval_method, nsplits, discount, max_splits)
 
     def encode_reward(self, reward):
         return reward
@@ -84,7 +84,6 @@ class Phi_UTree(PhiAgent):
         self.information =  f"update time     = {self.update_time}\n" + \
                             f"sweep time      = {self.sweep_time}\n" + \
                             f"Num leaf nodes  = {len(self.model.leaf_nodes)}\n" + \
-                            f"State           = {state}\n" + \
                             f"Splits on       = {self.model.get_splits(state)}\n"
                 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)

@@ -23,7 +23,7 @@ class InfectionRate(Predicate):
         observation = np.array(obs).squeeze()
         A = observation[self.nodes]
         pos_ = np.sum((A == oPositive).astype(int))
-        rate_ = pos_ / float(len(self.nodes))
+        rate_ = pos_ / float(len(self.nodes)) + 0.1
         self.output = rate_
 
     def infectionRate(self):

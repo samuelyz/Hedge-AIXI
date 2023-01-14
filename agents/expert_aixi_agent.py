@@ -27,7 +27,7 @@ class HedgeAIXI(Agent):
 
         # SpecialistHedge Params
         self.model_generator    = cfg.model_generator
-        self.n_models           = cfg.get('n_models', 10)
+        self.n_models           = cfg.get('n_models', 6)
         self.eta                = cfg.get('eta', 1)
         self.update_t           = cfg.get('update_t', 1000)
 
@@ -50,6 +50,8 @@ class HedgeAIXI(Agent):
         self.visit_t            = np.zeros((self.M, self.num_actions))
         self.found_t            = np.zeros((self.M, self.num_actions))
         self.bQ_t               = np.zeros(self.num_actions)
+
+        self.consecutive        = 0
 
         self.information        = ""
 
@@ -176,6 +178,15 @@ class HedgeAIXI(Agent):
 
         self.explore_rate = max(self.explore_rate * self.explore_decay, self.base_rate)
 
+        if self.consecutive > 0:
+            action = np.random.choice([5,6,7,8])
+            self.consecutive -= 1
+        else:
+            if np.random.random() < 0.05:
+                self.consecutive = 10
+                # print("Consecutive started")
+                # input("c..")
+            action = action = self.random_action()
         return action
 
     def predict(self, state, action, next_state, reward):
@@ -194,6 +205,9 @@ class HedgeAIXI(Agent):
 
     def get_expert_ages(self):
         return [self.models[i].age for i in range(self.M)]
+
+    def get_weights(self):
+        return exp_normalize(self.log_weights)
 
     def best_expert_age(self):
         k = np.argmax(self.log_weights)

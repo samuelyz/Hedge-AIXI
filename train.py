@@ -13,7 +13,7 @@ from itertools import count
 
 
 
-def train(agent, env, cfg, folder, display_ = False, log_ = True):
+def train(agent, env, cfg, folder, display_ = False, log_ = True, track_weights = False):
     episode_durations = [500]
     episode_rewards   = []
     episode_probs     = []
@@ -21,7 +21,10 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
     rewards_10k       = []
     avg_rewards       = []
     avg_prob          = []
-    best_expert_age   = []
+
+    if track_weights:
+        expert_ages    = []
+        expert_weights = []
 
     episode_t         = 0
     while agent.age < cfg.steps:
@@ -52,7 +55,10 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
                                 np.mean(rewards_10k[-5000:]),
                                 np.mean(rewards_10k),
                                 agent.mean_reward()])
-            # best_expert_age.append(agent.best_expert_age())
+            
+            if track_weights:
+                expert_weights.append(agent.get_weights())
+                expert_ages.append(agent.get_expert_ages())
 
             if len(avg_prob) > 500:
                 avg_prob.pop(0)
@@ -79,26 +85,31 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True):
                 if agent.age % 1000 == 0:
                     input("c..")
 
-            if agent.age % 5000 == 0:
-                df = pd.DataFrame(episode_rewards)
-                df.to_csv(f"{folder}/rewards.csv")
-                df = pd.DataFrame(episode_durations)
-                df.to_csv(f"{folder}/episode_lengths.csv")
-                df = pd.DataFrame(episode_probs)
-                df.to_csv(f"{folder}/episode_probs.csv")
-                df = pd.DataFrame(episode_actions)
-                df.to_csv(f"{folder}/episode_actions.csv")
-                df = pd.DataFrame(avg_rewards)
-                df.to_csv(f"{folder}/avg_rewards.csv")
-                df = pd.DataFrame(best_expert_age)
-                df.to_csv(f"{folder}/best_expert_age.csv")
-
-
         episode_durations.append(t)
         episode_rewards.append(rewards)
         episode_probs.append(probs)
         episode_actions.append(actions)
         episode_t += 1
+
+        save_data(episode_rewards, episode_durations, episode_probs, episode_actions, avg_rewards, expert_weights, folder)
+
+
+def save_data(episode_rewards, episode_durations, episode_probs, episode_actions, avg_rewards, weights, ages, folder):
+    df = pd.DataFrame(episode_rewards)
+    df.to_csv(f"{folder}/rewards.csv")
+    df = pd.DataFrame(episode_durations)
+    df.to_csv(f"{folder}/episode_lengths.csv")
+    df = pd.DataFrame(episode_probs)
+    df.to_csv(f"{folder}/episode_probs.csv")
+    df = pd.DataFrame(episode_actions)
+    df.to_csv(f"{folder}/episode_actions.csv")
+    df = pd.DataFrame(avg_rewards)
+    df.to_csv(f"{folder}/avg_rewards.csv")
+    df = pd.DataFrame(weights)
+    df.to_csv(f"{folder}/expert_weights.csv")
+    df = pd.DataFrame(ages)
+    df.to_csv(f"{folder}/expert_ages.csv")
+
 
 
 def log_msg(avg_prob,

@@ -5,6 +5,7 @@ import numpy as np
 import gymnasium as gym
 import torch
 import networkx as nx
+import copy
 
 import util
 
@@ -61,7 +62,8 @@ class SEIR(gym.Env):
         # Initialize
         self.state              = None
         self.resistance         = None
-        self.action_map         = None
+        self.base_action_map    = self.init_actions()
+        self.action_map         = copy.deepcopy(self.base_action_map)
         self.t                  = None
 
 
@@ -122,7 +124,7 @@ class SEIR(gym.Env):
             return 2.0 * self.N
 
         a_cost = (np.sum(action == aQuarantine) * self.Q_cost + np.sum(action == aVaccinate) * self.V_cost)
-        e_cost = np.sum(obs == oPositive)
+        e_cost = np.sum(state == sExposed) + np.sum(state == sInfectious)
         return -(self.w * e_cost + a_cost)
 
 
@@ -152,10 +154,10 @@ class SEIR(gym.Env):
         obs = self.generate_observation(state)
         p_ind = (obs == oPositive)
         for i in range(self.num_actions - self.num_Q, self.num_actions):
-            action = np.copy(self.action_map[i])
+            action = np.copy(self.base_action_map[i])
             action[p_ind] = aQuarantine
             self.action_map[i] = action
-
+            
 
     def transition_state(self, action):
         beta, sigma, gamma, xi = self.t_params
@@ -218,17 +220,19 @@ class SEIR(gym.Env):
 
         count = 1
         nA = self.num_Q
-        for p in np.linspace(0, 1.0, nA):
+        for p in np.linspace(0.25, 1.0, nA):
             a = np.copy(base_action)
             a[nodes[:math.floor(p*self.N)]] = aVaccinate
             action_map[count] = a
             count += 1
 
-        for p in np.linspace(0, 1.0, nA):
+        for p in np.linspace(0.25, 1.0, nA):
             a = np.copy(base_action)
             a[nodes[:math.floor(p*self.N)]] = aQuarantine
             action_map[count] = a
             count += 1
+
+        assert(len(action_map) == self.num_actions)
 
         return action_map
 
@@ -250,11 +254,12 @@ class SEIR(gym.Env):
 
     def action_text(self, action):
         action = self.decode_action(action)
-        A = np.array([np.sum(action == aDoNothing)/self.N, np.sum(action == aVaccinate), np.sum(action == aQuarantine)])
         return f"({np.sum(action == aDoNothing)/self.N:.2f}, {np.sum(action == aVaccinate)/self.N:.2f}, {np.sum(action == aQuarantine)/self.N:.2f})"
 
     def obs_text(self, obs):
-        return f"({np.sum(obs == oNegative):.2f}, {np.sum(obs == oPositive):.2f} {np.sum(obs == oUnknown):.2f})"
+        #      f"o_t+1           = {env.obs_text(obs)}\n"
+        return f"{np.sum(obs == oNegative)}, {np.sum(obs == oPositive)}, {np.sum(obs == oUnknown)}\n" + \
+               f"s_t+1           = {np.sum(self.state == sSusceptible)}, {np.sum(self.state == sExposed)}, {np.sum(self.state == sInfectious)}, {np.sum(self.state == sRecovered)}"
 
 
 def generate_SEIR_parameters(base_params, K):

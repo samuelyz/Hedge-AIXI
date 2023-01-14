@@ -48,52 +48,6 @@ def init_epidemic_predicates(env_cfg):
     return predicates
 
 
-
-
-def init_taxi2(env_cfg):
-    env = CustomTaxi(env_cfg)
-    predicates = []
-
-    predicates += [PassengerPickedUp()]
-
-    for n in range(2):
-        predicates += [yDistToPassenger(n), yDistToDestination(n)]
-
-    for n in range(4):
-        predicates += [xDistToPassenger(n), xDistToDestination(n)]
-
-
-    for eta in np.arange(0.1, 0.4, 0.05):
-        for n in range(4):
-            predicates += [NoisedPredicate(xDistToPassenger(n), eta), NoisedPredicate(yDistToPassenger(n), eta), NoisedPredicate(xDistToDestination(n), eta), NoisedPredicate(yDistToDestination(n), eta)]
-
-
-    predicates += [RandomBit() for i in range(100)]
-
-    return predicates
-
-
-def init_taxi3(env_cfg):
-    env = CustomTaxi(env_cfg)
-
-    predicates = []
-
-    predicates += [IsPassengerLeft(), 
-                   IsPassengerRight(),
-                   IsPassengerAbove(),
-                   IsPassengerBelow(),
-                   IsDestinationLeft(),
-                   IsDestinationRight(),
-                   IsDestinationAbove(),
-                   IsDestinationBelow(),
-                   PassengerPickedUp()
-                ]
-
-    predicates += [RandomBit() for i in range(100)]
-
-    return predicates
-
-
 def init_taxi_predicates(env_cfg):
     env = CustomTaxi(env_cfg)
 

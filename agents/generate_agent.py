@@ -278,7 +278,7 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
             {
                 "model_generator"   : ExpGenerator,
                 "n_models"          : M,
-                "eta"               : 0.1*np.sqrt(8 * np.log(M) / run_cfg.steps),
+                "eta"               : np.sqrt(8 * np.log(M) / run_cfg.steps),
                 "update_t"          : 4000,
                 "num_actions"       : env.num_actions,
                 "explore_rate"      : 0.99999,
@@ -349,8 +349,9 @@ def setup_utree_agent(eval_method, env_name, env, predicates, env_cfg, run_cfg):
                 "explore_rate"  : 0.9995,
                 "explore_decay" : 0.99997,
                 "base_rate"     : 0.03,
-                "update_t"      : 200,
+                "update_t"      : 1000,
                 "num_useful"    : 17,
+                "max_splits"    : 17,
                 "p"             : 0.1,
                 "increment"     : 0.05
             }

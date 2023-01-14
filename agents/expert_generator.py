@@ -89,6 +89,7 @@ class Generator:
         assert(self.next_model != None)
         model = self.next_model
         self.next_model = self.generate_models(1)[0]
+        model.age = 0
         return model
 
     def generate_models(self, n):
