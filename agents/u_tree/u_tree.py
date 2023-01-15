@@ -541,8 +541,8 @@ class Scheduled_UTree(UTree):
     def parss_evaluate(self, node, splits):
         useful_ = list(set(splits) & set(list(range(self.num_useful))))
         remain_ = list(set(splits) ^ set(useful_))
-        U = int(self.num_useful * self.p)
-        useful_sample = np.random.choice(useful_, size = int(self.num_useful * self.p), replace = False)
+        U = min(max(1, int(self.num_useful * self.p)), len(useful_))
+        useful_sample = np.random.choice(useful_, size = U, replace = False)
         remain_sample = np.random.choice(remain_, size = min(30 - U, len(remain_)) , replace = False)
         candidate_splits = list(useful_sample) + list(remain_sample)
 
@@ -566,8 +566,8 @@ class Scheduled_UTree(UTree):
     def u_tree_evaluate(self, node, splits):
         useful_ = list(set(splits) & set(range(self.num_useful)))
         remain_ = list(set(splits) ^ set(useful_))
-        U = int(self.num_useful * self.p)
-        useful_sample = np.random.choice(useful_, size = int(self.num_useful * self.p), replace = False)
+        U = min(max(1, int(self.num_useful * self.p)), len(useful_))
+        useful_sample = np.random.choice(useful_, size = U, replace = False)
         remain_sample = np.random.choice(remain_, size = min(30 - U, len(remain_)), replace = False)
         candidate_splits = list(useful_sample) + list(remain_sample)
 

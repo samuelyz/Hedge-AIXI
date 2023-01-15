@@ -18,6 +18,7 @@ class NaiveInfectionRate(Predicate):
         self.N      = N
         self.output = None
         assert(self.N < self.n_bits)
+        self.splits = list(np.arange(0, 1.01, 1/np.power(2, self.n_bits)))[1:]
 
     def update_percept(self, obs, reward, info_=None):
         observation = np.array(obs).squeeze()
@@ -30,9 +31,10 @@ class NaiveInfectionRate(Predicate):
         return self.output
 
     def evaluate(self):
-        
-        bracket = 1 / np.power(2, self.n_bits)
-        val = int(self.output / bracket)
+        for i in range(len(self.splits)):
+            if self.output <= self.splits[i]:
+                break
+        val = i    
         code_ = util.encode(val, self.n_bits)
         return code_[self.N]
 
@@ -43,7 +45,7 @@ class NaiveInfectionRate(Predicate):
 class InfectionROC(Predicate):
 
     def __init__(self, nodes, N, T, n_bits) -> None:
-        self.func       = InfectionRate(nodes, 0, 3)
+        self.func       = NaiveInfectionRate(nodes, 0, 3)
         self.N          = N
         self.n_bits     = n_bits
         self.output     = 0.0
@@ -127,6 +129,7 @@ class PercentQuarantine(Predicate):
         self.buffer = []
         self.k = k
         self.n_bits = n_bits
+        self.splits = list(np.arange(0, 1.01, 1/np.power(2, self.n_bits)))[1:]
 
     def update_action(self, action, info_=None):
         self.buffer += [action]
@@ -141,9 +144,13 @@ class PercentQuarantine(Predicate):
             if a in [5,6,7,8]:
                 count_ += 1
         
-        val = count_ / len(data)
+        percentage = count_ / len(data) if len(data) > 0 else 0
+        val = 0
+        for i in range(len(self.splits)):
+            if percentage <= self.splits[i]:
+                break
+        val = i
         code_ = util.encode(val, self.n_bits)
-
         return code_[self.N]
 
 

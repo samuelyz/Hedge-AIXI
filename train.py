@@ -22,9 +22,8 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True, track_weights 
     avg_rewards       = []
     avg_prob          = []
 
-    if track_weights:
-        expert_ages    = []
-        expert_weights = []
+    expert_ages    = []
+    expert_weights = []
 
     episode_t         = 0
     while agent.age < cfg.steps:
@@ -91,7 +90,7 @@ def train(agent, env, cfg, folder, display_ = False, log_ = True, track_weights 
         episode_actions.append(actions)
         episode_t += 1
 
-        save_data(episode_rewards, episode_durations, episode_probs, episode_actions, avg_rewards, expert_weights, folder)
+        save_data(episode_rewards, episode_durations, episode_probs, episode_actions, avg_rewards, expert_weights, expert_ages, folder)
 
 
 def save_data(episode_rewards, episode_durations, episode_probs, episode_actions, avg_rewards, weights, ages, folder):

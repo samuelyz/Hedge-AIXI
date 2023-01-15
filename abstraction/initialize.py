@@ -18,6 +18,46 @@ from environments.jackpot import MultiplesJackpot
 from util import __DEBUG__
 
 
+def init_epidemic_preds(env_cfg):
+    env = SEIR(env_cfg)
+    nodes = env_cfg.nodes
+    N = len(nodes)
+    predicates = []
+
+    prev_ = 0.0
+    for p in np.arange(0.25, 1.1, 0.25):
+        z = nodes[int(prev_ * N): int(p * N)]
+        for i in range(4):
+            predicates += [NaiveInfectionRate(z, i, 4)]
+        prev_ = p
+
+    # print(len(predicates))
+
+    for t in [10, 20]:
+        for i in range(3):
+            predicates += [PercentQuarantine(t, i, 3)]
+
+    predicates += [VaccinateN(1), VaccinateN(2)]
+
+    prev_ = 0.0
+    for p in np.arange(0.3, 1.0, 0.3):
+        z = nodes[int(prev_ * N): int(p * N)]
+        for T in [1, 5, 10]:
+            for i in range(4):
+                predicates += [InfectionROC(z, i, T, 4)]
+        prev_ = p
+
+    # print(len(predicates))
+
+    # for a in range(env.num_actions):
+    #     for k in [10, 20]:
+    #         for i in range(7):
+    #             predicates += [PercentAction(a, k, i)]
+
+    predicates += [RandomBit() for i in range(60)]
+
+    return predicates
+
 
 def init_epidemic_predicates(env_cfg):
     env = SEIR(env_cfg)

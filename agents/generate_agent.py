@@ -260,7 +260,7 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
                 "seed"              : 123,
                 "predicates"        : predicates,
                 "model_size"        : 20,
-                "num_useful"        : 20,
+                "num_useful"        : 60,
                 "num_actions"       : env.num_actions,
                 "expert_cfg"        : expert_cfg,
                 "p"                 : 0.1,
@@ -273,7 +273,7 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
         )
 
 
-        ExpGenerator = EpidemicGenerator(gen_cfg)
+        ExpGenerator = DelayedGenerator(gen_cfg)
         M = 6
 
         agent_cfg = AttrDict(
@@ -284,8 +284,8 @@ def setup_hedge_agent(env_name, env, predicates, env_cfg,  run_cfg):
                 "update_t"          : 4000,
                 "num_actions"       : env.num_actions,
                 "explore_rate"      : 0.99999,
-                "explore_decay"     : 0.999993,
-                "base_rate"         : 0.1
+                "explore_decay"     : 0.99999,
+                "base_rate"         : 0.04
             }
         )
 
@@ -353,7 +353,7 @@ def setup_utree_agent(eval_method, env_name, env, predicates, env_cfg, run_cfg):
                 "base_rate"     : 0.03,
                 "update_t"      : 1000,
                 "num_useful"    : 17,
-                "max_splits"    : 17,
+                "max_splits"    : 10,
                 "p"             : 0.1,
                 "increment"     : 0.05
             }
@@ -381,6 +381,26 @@ def setup_utree_agent(eval_method, env_name, env, predicates, env_cfg, run_cfg):
             }
         )
 
+    elif env_name == "SEIR":
+        agent_cfg   = AttrDict(
+            {
+                "id"            : 0,
+                "seed"          : 5701659,
+                "num_actions"   : env.num_actions,
+                "Abstraction"   : Abstraction(abs_cfg),
+                "nsplits"       : len(abs_cfg.predicates),
+                "eval_method"   : eval_method,
+                "discount"      : 0.99,
+                "explore_rate"  : 0.9995,
+                "explore_decay" : 0.99997,
+                "base_rate"     : 0.03,
+                "update_t"      : 1000,
+                "num_useful"    : 20,
+                "max_splits"    : 20,
+                "p"             : 0.1,
+                "increment"     : 0.05
+            }
+        )
 
     else:
         print("Other envs not implemented for utree.")

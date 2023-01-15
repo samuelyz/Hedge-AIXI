@@ -90,10 +90,10 @@ def generate_environment(env_name):
                 "adj_matrix"            : A,
                 "N"                     : 1133,
                 "episode_length"        : 1000,
-                "transition_parameters" : [0.2, 0.4, 0.15, 0.01],
+                "transition_parameters" : [0.2, 0.3, 0.08, 0.01],
                 "observation_parameters": [0.1, 0.1, 0.9, 0.01, 0.05, 0.9, 0.9, 0.05],
                 "init_infectious"       : 3,
-                "weighting"             : 100,
+                "weighting"             : 1,
                 "quarantine_cost"       : 1,
                 "vaccinate_cost"        : 0.5,
                 "resistance_levels"     : [1, 2, 4],
@@ -101,7 +101,7 @@ def generate_environment(env_name):
                 "switch"                : False
             }
         )
-        predicates = init_epidemic_predicates(env_cfg)
+        predicates = init_epidemic_preds(env_cfg) # init_epidemic_predicates(env_cfg)
         env = SEIR(env_cfg)
 
     return env, predicates, env_cfg
